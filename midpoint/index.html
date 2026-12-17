@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midpoint | Math Lab</title>
+<link rel="stylesheet" href="../style.css?v=4">
+</head>
+<body>
+<main>
+  <p><a href="../">All topics</a></p>
+  <h1>Midpoint</h1>
+  <p>The midpoint is exactly halfway between two points. To find it, <strong>average the x&rsquo;s</strong> and <strong>average the y&rsquo;s</strong>.</p>
+
+  <section class="panel">
+    <h2>Move the ends, watch the middle</h2>
+    <div class="two">
+      <svg id="mid" role="img" aria-label="Segment AB with its midpoint M"></svg>
+      <div>
+        <label class="slider"><span class="b">A: x</span><input id="ax" type="range" min="-10" max="10" value="-6"><output id="axOut"></output></label>
+        <label class="slider"><span class="b">A: y</span><input id="ay" type="range" min="-10" max="10" value="5"><output id="ayOut"></output></label>
+        <label class="slider"><span class="m">B: x</span><input id="bx" type="range" min="-10" max="10" value="4"><output id="bxOut"></output></label>
+        <label class="slider"><span class="m">B: y</span><input id="by" type="range" min="-10" max="10" value="-3"><output id="byOut"></output></label>
+        <p class="math" id="midWork"></p>
+        <p class="math good" id="midAnswer"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Find the missing endpoint</h2>
+    <div class="two">
+      <svg id="end" role="img" aria-label="Point A, the target midpoint M, and your point B"></svg>
+      <div>
+        <p id="task"></p>
+        <p>M is the middle, so the trip from M to B is the same as the trip from A to M. Move B until your midpoint lands on M.</p>
+        <label class="slider"><span class="m">B: x</span><input id="ex" type="range" min="-10" max="10" value="0"><output id="exOut"></output></label>
+        <label class="slider"><span class="m">B: y</span><input id="ey" type="range" min="-10" max="10" value="0"><output id="eyOut"></output></label>
+        <p class="say" id="endSay" role="status"></p>
+        <div id="algebra" hidden>
+          <p><strong>Same answer without a graph:</strong></p>
+          <div class="two"><p class="math" id="workX"></p><p class="math" id="workY"></p></div>
+          <p id="trip"></p>
+        </div>
+        <div class="row" id="again"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel"><h2>Practice</h2><div id="quiz"></div></section>
+</main>
+<script src="../lab.js?v=2"></script>
+<script src="../stepper.js?v=1"></script>
+<script>
+const pt = (x, y) => `(${num(x)}, ${num(y)})`;
+const plusText = n => n < 0 ? `(${num(n)})` : num(n);
+const average = (p, q) => frac(`${num(p)} + ${plusText(q)}`, 2);
+const grid = id => plane($(id), { x: [-10, 10, 1], y: [-10, 10, 1], labelEvery: 2, height: 460 });
+const seg = (g, a, b, c, dash = '', w = 3) => el('line', { x1: g.px(a[0]), y1: g.py(a[1]), x2: g.px(b[0]), y2: g.py(b[1]), stroke: `var(--${c})`, 'stroke-width': w, 'stroke-dasharray': dash }, g.layer);
+function dot(g, [x, y], name, c, hollow) {
+  el('circle', { cx: g.px(x), cy: g.py(y), r: hollow ? 11 : 7, fill: hollow ? 'none' : `var(--${c})`, stroke: hollow ? `var(--${c})` : 'var(--panel)', 'stroke-width': hollow ? 3 : 2 }, g.layer);
+  if (name) el('text', { x: g.px(x) + (x > 8 ? -14 : 14), y: g.py(y) - 11, fill: `var(--${c})`, 'font-weight': 700, 'font-size': 17, 'text-anchor': x > 8 ? 'end' : 'start', stroke: 'var(--panel)', 'stroke-width': 4, 'paint-order': 'stroke' }, g.layer).textContent = name;
+}
+
+const midGrid = grid('mid');
+function drawMid() {
+  const [ax, ay, bx, by] = ['ax', 'ay', 'bx', 'by'].map(id => { const v = +$(id).value; $(id + 'Out').textContent = num(v); return v; });
+  const m = [(ax + bx) / 2, (ay + by) / 2];
+  midGrid.layer.replaceChildren();
+  seg(midGrid, [ax, ay], m, 'intercept'); seg(midGrid, m, [bx, by], 'slope');
+  dot(midGrid, [ax, ay], 'A', 'intercept'); dot(midGrid, [bx, by], 'B', 'slope'); dot(midGrid, m, 'M', 'good');
+  $('midWork').innerHTML = `x: ${average(ax, bx)} = ${frac(num(ax + bx), 2)} = ${num(m[0])}<br>y: ${average(ay, by)} = ${frac(num(ay + by), 2)} = ${num(m[1])}`;
+  $('midAnswer').textContent = `M = ${pt(...m)}`;
+}
+for (const id of ['ax', 'ay', 'bx', 'by']) $(id).addEventListener('input', drawMid);
+drawMid();
+
+const endGrid = grid('end');
+let job;
+// A, M and B with whole-number coordinates that all fit on the graph
+function trio() {
+  for (;;) {
+    const a = [pick(-8, 8), pick(-8, 8)], m = [pick(-6, 6), pick(-6, 6)], b = [2 * m[0] - a[0], 2 * m[1] - a[1]];
+    if (b.every(v => Math.abs(v) <= 9) && Math.abs(a[0] - m[0]) > 1 && Math.abs(a[1] - m[1]) > 1 && a[0] && a[1] && (b[0] || b[1])) return { a, m, b };
+  }
+}
+function newJob() {
+  job = trio(); $('ex').value = 0; $('ey').value = 0;
+  $('task').innerHTML = `<strong>A is ${pt(...job.a)}</strong> and the midpoint <strong>M is ${pt(...job.m)}</strong>. Where is B?`;
+  drawEnd();
+}
+function drawEnd() {
+  const { a, m, b } = job, e = [+$('ex').value, +$('ey').value], mine = [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2], hit = e[0] === b[0] && e[1] === b[1];
+  $('exOut').textContent = num(e[0]); $('eyOut').textContent = num(e[1]);
+  endGrid.layer.replaceChildren();
+  seg(endGrid, a, e, 'slope', hit ? '' : '7 6');
+  if (hit) seg(endGrid, a, m, 'intercept');
+  dot(endGrid, a, 'A', 'intercept'); dot(endGrid, m, 'M', 'good', true); dot(endGrid, mine, '', 'good'); dot(endGrid, e, 'B', 'slope');
+  const okX = e[0] === b[0], okY = e[1] === b[1];
+  $('endSay').className = 'say' + (hit ? ' good' : '');
+  $('endSay').textContent = hit ? `That is it. B is ${pt(...b)}.` : `Your midpoint, the green dot, is at ${pt(...mine)}. ${okX ? 'The x is right. Fix the y.' : okY ? 'The y is right. Fix the x.' : 'Get it into the green circle.'}`;
+  $('algebra').hidden = !hit;
+  const steps = (v, i) => `${frac(`${num(a[i])} + ${v}`, 2)} = ${num(m[i])}<br>${num(a[i])} + ${v} = ${num(2 * m[i])}<br><span class="m">${v} = ${num(b[i])}</span>`;
+  $('workX').innerHTML = steps('x', 0); $('workY').innerHTML = steps('y', 1);
+  const go = (d, up, down) => `${d > 0 ? up : down} ${Math.abs(d)}`;
+  $('trip').innerHTML = `<strong>Shortcut:</strong> A to M is ${go(m[0] - a[0], 'right', 'left')}, ${go(m[1] - a[1], 'up', 'down')}. Do it again from M and you land on B.`;
+}
+$('ex').addEventListener('input', drawEnd); $('ey').addEventListener('input', drawEnd);
+$('again').append(button('New problem', newJob));
+newJob();
+
+const missing = () => {
+  const { a, m, b } = trio(), mix = f => pt(f(a[0], m[0]), f(a[1], m[1]));
+  return { q: `The midpoint of segment AB is <strong>M${pt(...m)}</strong>. Point A is <strong>${pt(...a)}</strong>. Where is B?`, right: pt(...b), wrong: [mix((p, q) => (p + q) / 2), mix((p, q) => 2 * p - q), mix((p, q) => q - p)],
+    hint: 'M is in the middle, not at the end. Go from A to M, then make the same trip again.', why: `x: 2(${num(m[0])}) − ${plusText(a[0])} = ${num(b[0])}. y: 2(${num(m[1])}) − ${plusText(a[1])} = ${num(b[1])}.` };
+};
+const middle = () => {
+  for (;;) {
+    const a = [pick(-9, 9), pick(-9, 9)], b = [pick(-9, 9), pick(-9, 9)], s = [a[0] + b[0], a[1] + b[1]];
+    if (!a[0] || !a[1] || !s[0] || !s[1] || a[0] === b[0] || a[1] === b[1]) continue;
+    return { a, b, s };
+  }
+};
+quiz($('quiz'), [
+  missing, missing,
+  () => {
+    const { a, b, s } = middle();
+    return { q: `What is the midpoint of <strong>${pt(...a)}</strong> and <strong>${pt(...b)}</strong>?`, right: pt(s[0] / 2, s[1] / 2), wrong: [pt((b[0] - a[0]) / 2, (b[1] - a[1]) / 2), pt(...s), pt(s[1] / 2, s[0] / 2)].filter(w => w !== pt(s[0] / 2, s[1] / 2)),
+      hint: 'Average means add, then divide by 2. Do the x’s together and the y’s together.', why: `x: ${average(a[0], b[0])} = ${num(s[0] / 2)}. y: ${average(a[1], b[1])} = ${num(s[1] / 2)}.` };
+  },
+  () => {
+    const { a, m, b } = trio(), i = pick(0, 1), v = 'xy'[i];
+    return { q: `A is <strong>${pt(...a)}</strong> and the midpoint is <strong>${pt(...m)}</strong>. What is the <strong>${v}-coordinate</strong> of B?`, number: b[i], label: `${v} =`, hint: `Use only the ${v}’s: ${frac(`${num(a[i])} + ${v}`, 2)} = ${num(m[i])}. Multiply both sides by 2 first.`, why: `${num(a[i])} + ${v} = ${num(2 * m[i])}, so ${v} = ${num(b[i])}.` };
+  },
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recursive and explicit formulas | Math Lab</title>
+<link rel="stylesheet" href="../style.css?v=4">
+<style>
+sub { font-size: .65em; line-height: 0; }
+.math { line-height: 1.6; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="../">All topics</a></p>
+  <h1>Recursive and explicit formulas</h1>
+  <p>Both describe the same list of numbers. A <strong>recursive</strong> formula says where to start and how to get to the <strong>next</strong> term. An <strong>explicit</strong> formula jumps straight to <strong>any</strong> term.</p>
+  <p class="muted">a<sub>1</sub> is the first term, a<sub>n</sub> is term number n, and a<sub>n&minus;1</sub> is the term just before it.</p>
+
+  <section class="panel">
+    <h2>One list, two formulas</h2>
+    <div class="two">
+      <svg id="graph" role="img" aria-label="Terms of the sequence plotted as dots, with a jump between each pair"></svg>
+      <div>
+        <label class="slider"><span class="b">First term</span><input id="first" type="range" min="-5" max="8" value="4"><output id="firstOut"></output></label>
+        <label class="slider"><span class="m">Jump d</span><input id="jump" type="range" min="-4" max="4" value="2"><output id="jumpOut"></output></label>
+        <p class="math" id="list"></p>
+        <p><strong>Recursive:</strong> start, then repeat the jump.</p>
+        <p class="math" id="recursive"></p>
+        <p><strong>Explicit:</strong> put in n and get the term.</p>
+        <p class="math" id="explicit"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Why n &minus; 1?</h2>
+    <p>You are already standing on term 1, so you need one fewer jump than the term number.</p>
+    <label class="slider"><span>Term n</span><input id="n" type="range" min="1" max="6" value="4"><output id="nOut"></output></label>
+    <p class="math" id="jumps"></p>
+    <p id="jumpsSay"></p>
+    <p><strong>Turning recursive into explicit:</strong></p>
+    <p class="math" id="work"></p>
+    <p id="line"></p>
+  </section>
+
+  <section class="panel"><h2>Practice</h2><div id="quiz"></div></section>
+</main>
+<script src="../lab.js?v=2"></script>
+<script src="../stepper.js?v=1"></script>
+<script>
+const an = 'a<sub>n</sub>', prev = 'a<sub>n−1</sub>', a1 = 'a<sub>1</sub>';
+const wrap = n => n < 0 ? `(${num(n)})` : num(n);
+const recursive = (a, d) => `${a1} = ${num(a)}, &nbsp;${an} = ${prev} ${signed(d)}`;
+const explicit = (a, d) => `${an} = ${linear(d, a - d, 'n')}`;
+const COUNT = 6, p = plane($('graph'), { x: [0, 7, 1], y: [-30, 30, 5], labelEvery: 2, height: 460 });
+// Label every term number, since the shared grid only labels every second one.
+for (const n of [1, 3, 5, 7]) el('text', { class: 'tick', x: p.px(n), y: p.py(0) + 17, 'text-anchor': 'middle' }, $('graph')).textContent = n;
+function draw() {
+  const a = +$('first').value, d = +$('jump').value, n = +$('n').value, at = k => a + (k - 1) * d;
+  p.layer.replaceChildren();
+  el('line', { x1: p.px(0), y1: p.py(at(0)), x2: p.px(7), y2: p.py(at(7)), stroke: 'var(--axis)', 'stroke-width': 2, 'stroke-dasharray': '4 6' }, p.layer);
+  for (let k = 1; k < COUNT; k++) el('path', { d: `M${p.px(k)} ${p.py(at(k))} H${p.px(k + 1)} V${p.py(at(k + 1))}`, fill: 'none', stroke: 'var(--slope)', 'stroke-width': k < n ? 4 : 2, opacity: k < n ? 1 : .4 }, p.layer);
+  for (let k = 1; k <= COUNT; k++) el('circle', { cx: p.px(k), cy: p.py(at(k)), r: k === n ? 9 : 6, fill: k === 1 ? 'var(--intercept)' : 'var(--ink)', stroke: 'var(--panel)', 'stroke-width': 2 }, p.layer);
+  $('firstOut').textContent = num(a); $('jumpOut').textContent = num(d); $('nOut').textContent = n;
+  $('list').innerHTML = [...Array(COUNT).keys()].map(i => i ? num(at(i + 1)) : `<span class="b">${num(a)}</span>`).join(', ') + ', …';
+  $('recursive').innerHTML = `${a1} = <span class="b">${num(a)}</span><br>${an} = ${prev} <span class="m">${signed(d)}</span>`;
+  $('explicit').innerHTML = explicit(a, d);
+  $('jumps').innerHTML = `a<sub>${n}</sub> = <span class="b">${num(a)}</span> + ${n - 1} × <span class="m">${wrap(d)}</span> = ${num(at(n))}`;
+  $('jumpsSay').textContent = n === 1 ? 'Term 1 is the start, so there are no jumps yet.' : `To reach term ${n}, take ${n - 1} ${n === 2 ? 'jump' : 'jumps'}. They are the thick orange steps on the graph above.`;
+  $('work').innerHTML = `${an} = ${a1} + (n − 1)(d)<br>${an} = <span class="b">${num(a)}</span> + (n − 1)(<span class="m">${num(d)}</span>)` + (d ? `<br>${an} = ${num(a)} ${d < 0 ? '−' : '+'} ${linear(Math.abs(d), 0, 'n')} ${signed(-d)}` : '') + `<br>${explicit(a, d)}`;
+  $('line').innerHTML = `This is y = mx + b again. The jump is the slope, ${num(d)}. The number on the end, ${num(a - d)}, is where the dashed line hits the y-axis: one jump <strong>before</strong> the first term.`;
+}
+for (const id of ['first', 'jump', 'n']) $(id).addEventListener('input', draw);
+draw();
+
+const start = () => any([-3, -2, -1, 1, 2, 3, 4, 5, 6, 7, 8]), step = () => any([-5, -4, -3, -2, 2, 3, 4, 5, 6]);
+const terms = (a, d, k) => [...Array(k).keys()].map(i => num(a + i * d)).join(', ');
+const toExplicit = () => {
+  const a = start(), d = step(), f = (m, b) => `${an} = ${linear(m, b, 'n')}`;
+  return { q: `Which explicit formula matches?<span class="eqline">${recursive(a, d)}</span>`, right: f(d, a - d), wrong: [f(d, a), f(a, d), f(-d, a + d)],
+    hint: `The jump goes in front of n. Then test n = 1: it has to give ${num(a)}.`, why: `${num(a)} + (n − 1)(${num(d)}) simplifies to ${linear(d, a - d, 'n')}. Check: n = 1 gives ${num(a)}.` };
+};
+quiz($('quiz'), [
+  toExplicit, toExplicit,
+  () => {
+    const a = start(), d = step();
+    return { q: `Which recursive formula matches?<span class="eqline">${explicit(a, d)}</span>`, right: recursive(a, d), wrong: [recursive(a - d, d), recursive(a, -d), recursive(a + d, d)],
+      hint: 'Put n = 1 into the formula to find the first term. The number in front of n is the jump.', why: `n = 1 gives ${num(a)}, and the terms ${d > 0 ? 'go up' : 'go down'} by ${Math.abs(d)} each time.` };
+  },
+  () => {
+    const a = start(), d = step();
+    return { q: `Find the <strong>4th term</strong>, a<sub>4</sub>.<span class="eqline">${recursive(a, d)}</span>`, number: a + 3 * d, label: 'a<sub>4</sub> =', hint: 'Write the first term, then jump 3 times.', why: `The list is ${terms(a, d, 4)}.` };
+  },
+  () => {
+    const a = start(), d = step(), n = any([10, 12, 20, 21]);
+    return { q: `Find term number <strong>${n}</strong>.<span class="eqline">${explicit(a, d)}</span>`, number: a + (n - 1) * d, label: `a<sub>${n}</sub> =`, hint: `Put ${n} in for n. Multiply first.`, why: `${num(d)}(${n})${a - d ? ' ' + signed(a - d) : ''} = ${num(a + (n - 1) * d)}.` };
+  },
+  () => {
+    const a = start(), d = step();
+    return { q: `Which explicit formula makes this list?<span class="eqline">${terms(a, d, 5)}, …</span>`, right: explicit(a, d), wrong: [`${an} = ${linear(d, a, 'n')}`, explicit(a, -d), `${an} = ${linear(a, d, 'n')}`],
+      hint: 'Find the jump between terms. That goes in front of n. Then make n = 1 give the first number.', why: `The jump is ${num(d)}. One jump before ${num(a)} is ${num(a - d)}, and that is the number on the end.` };
+  },
+]);
+</script>
+</body>
+</html>
