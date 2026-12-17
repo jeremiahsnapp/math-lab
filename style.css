@@ -61,3 +61,7 @@ button:disabled { opacity: .5; cursor: default; }
 .steps .did { color: var(--slope); font-size: .95rem; }
 .steps li:not(:last-child) .math { color: var(--muted); }
 .steps .math { margin: 0; }
+/* Keeps a minus sign from running into the fraction bar */
+.neg { font-size: 1.15em; font-weight: 800; margin-right: .22em; }
+.eqline { display: block; font: 600 1.6rem/1.35 Georgia, serif; margin: 10px 0; }
+#slopes button { font-size: 1.35rem; min-width: 72px; padding: 8px 18px; }

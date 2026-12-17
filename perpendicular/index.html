@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Parallel and perpendicular lines | Math Lab</title>
-<link rel="stylesheet" href="../style.css?v=2">
+<link rel="stylesheet" href="../style.css?v=3">
 </head>
 <body>
 <main>
@@ -56,7 +56,7 @@
 <script src="../lab.js?v=2"></script>
 <script>
 // Stacked fraction with the sign out front
-const fr = r => r.d === 1 ? num(r.n) : `${r.n < 0 ? '\u2212' : ''}${frac(Math.abs(r.n), r.d)}`;
+const fr = r => r.d === 1 ? num(r.n) : `${r.n < 0 ? '<span class="neg">\u2212</span>' : ''}${frac(Math.abs(r.n), r.d)}`;
 const eq = (m, b) => {
   const c = val(m) === 1 ? '' : val(m) === -1 ? '\u2212' : fr(m);
   return `y = ${c}x${b.n ? ` ${b.n < 0 ? '\u2212' : '+'} ${fr(R(Math.abs(b.n), b.d))}` : ''}`;
@@ -118,7 +118,7 @@ function newJob() {
     b.setAttribute('aria-label', show(o));
     return b;
   }));
-  $('task').innerHTML = `Find the line through <strong>${pt(job.x, job.y)}</strong> that is <strong>${parallel ? 'parallel' : 'perpendicular'}</strong> to <span class="b"><strong>${eq(m, R(job.b0))}</strong></span>.`;
+  $('task').innerHTML = `Find the line through <strong>${pt(job.x, job.y)}</strong> that is <strong>${parallel ? 'parallel' : 'perpendicular'}</strong> to <span class="eqline b">${eq(m, R(job.b0))}</span>`;
   drawJob();
 }
 function drawJob() {
@@ -157,13 +157,13 @@ const working = (p, x, y) => `Put in the point: ${num(y)} = ${fr(p)}(${num(x)}) 
 const perpendicularEquation = () => {
   const m = anySlope(), p = perp(m), x = any([-4, -3, -2, 2, 3, 4, 6]), y = any([-5, -3, -1, 1, 2, 3, 5, 7]), b0 = pick(1, 8);
   const line = s => eq(s, through(s, x, y));
-  return { q: `Which line is <strong>perpendicular</strong> to <strong>${eq(m, R(b0))}</strong> and passes through <strong>${pt(x, y)}</strong>?`, right: line(p), wrong: [line(neg(m)), line(inv(m)), line(m)],
+  return { q: `Which line is <strong>perpendicular</strong> to <span class="eqline">${eq(m, R(b0))}</span> and passes through <strong>${pt(x, y)}</strong>?`, right: line(p), wrong: [line(neg(m)), line(inv(m)), line(m)],
     hint: 'Find the slope first: flip it and change the sign. That rules out most of the choices.', why: `The slope is ${fr(p)}. ${working(p, x, y)}` };
 };
 quiz($('quiz'), [
   () => {
     const m = anySlope(), p = perp(m);
-    return { q: `What is the slope of a line <strong>perpendicular</strong> to <strong>${eq(m, R(any([-7, -4, 3, 6, 8])))}</strong>?`, number: val(p), label: 'Slope =', hint: `The slope is ${fr(m)}. Do two things to it: flip it, and change the sign.`,
+    return { q: `What is the slope of a line <strong>perpendicular</strong> to this line?<span class="eqline">${eq(m, R(any([-7, -4, 3, 6, 8])))}</span>`, number: val(p), label: 'Slope =', hint: `The slope is ${fr(m)}. Do two things to it: flip it, and change the sign.`,
       why: `Flip ${fr(m)} and change the sign to get ${fr(p)}.` };
   },
   () => {
@@ -174,7 +174,7 @@ quiz($('quiz'), [
   perpendicularEquation,
   () => {
     const m = pick(2, 4), c = any([-5, -4, 4, 5]), pair = s => { const x = pick(0, 3), y = pick(1, 6), w = pick(1, 2) * 2; return `${pt(x, y)} and ${pt(x + w, y + s * w)}`; };
-    return { q: `Which pair of points lies on a line <strong>parallel</strong> to <strong>y = ${m}x ${signed(c)}</strong>?`, right: pair(m), wrong: [pair(m - 1), pair(m + 1), pair(-m)],
+    return { q: `Which pair of points lies on a line <strong>parallel</strong> to this line?<span class="eqline">y = ${m}x ${signed(c)}</span>`, right: pair(m), wrong: [pair(m - 1), pair(m + 1), pair(-m)],
       hint: `Parallel means the same slope, ${m}. Use (y\u2082 \u2212 y\u2081)/(x\u2082 \u2212 x\u2081) on each pair.`, why: `That pair has slope ${m}, the same as the line.` };
   },
   () => {
