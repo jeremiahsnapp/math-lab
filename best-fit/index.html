@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Best-fit lines and residuals | Math Lab</title>
+<link rel="stylesheet" href="../style.css?v=4">
+<style>
+table { border-collapse: collapse; margin: 12px 0; font-variant-numeric: tabular-nums; }
+th, td { border: 1px solid var(--edge); padding: 5px 12px; text-align: center; }
+th { font-size: .92rem; }
+tr.far td { font-weight: 700; background: var(--grid); }
+.how li { margin-bottom: 8px; max-width: 65ch; }
+code { font-size: 1.05em; font-weight: 600; }
+.stepper output { white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="../">All topics</a></p>
+  <h1>Best-fit lines and residuals</h1>
+  <p>Real data rarely lands exactly on a line. A <strong>best-fit line</strong> gets as close as it can to all the points. A <strong>residual</strong> is how far one point is from the line, straight up or down.</p>
+
+  <section class="panel">
+    <h2>Find the best line yourself</h2>
+    <div class="two">
+      <svg id="fit" role="img" aria-label="Scatter plot with your line and the vertical gap from each point to it"></svg>
+      <div>
+        <p>The dashed lines are the misses. Make them as short as you can.</p>
+        <label class="slider"><span class="m">Slope m</span><input id="m" type="range" min="-3" max="3" step="0.5" value="0"><output id="mOut"></output></label>
+        <label class="slider"><span class="b">Intercept b</span><input id="b" type="range" min="0" max="20" value="10"><output id="bOut"></output></label>
+        <p class="math" id="mine"></p>
+        <p>Total miss: <strong id="miss"></strong> <span class="muted">(each miss squared, then added)</span></p>
+        <p class="say" id="fitSay" role="status"></p>
+        <div class="row" id="fitButtons"></div>
+        <p class="muted">Squaring stops misses above and below from canceling out, and makes big misses count extra. Desmos finds the line with the smallest total.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Residual = actual &minus; predicted</h2>
+    <div class="two">
+      <svg id="res" role="img" aria-label="Six points and a line, with one point selected"></svg>
+      <div>
+        <p>Pick a point, then move it up and down. The line stays still.</p>
+        <label class="slider"><span>Point at x</span><input id="which" type="range" min="1" max="6" value="2"><output id="whichOut"></output></label>
+        <label class="slider"><span class="m">Actual y</span><input id="actual" type="range" min="0" max="20" value="5"><output id="actualOut"></output></label>
+        <p class="math" id="sum"></p>
+        <p id="resSay" role="status"></p>
+        <div id="resTable"></div>
+        <p id="farSay"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>What r tells you</h2>
+    <div class="two">
+      <svg id="cloud" role="img" aria-label="Scatter plot with the chosen correlation"></svg>
+      <div>
+        <p>The correlation coefficient <strong>r</strong> is always from &minus;1 to 1.</p>
+        <label class="slider"><span>r</span><input id="r" type="range" min="-1" max="1" step="0.1" value="0.9"><output id="rOut"></output></label>
+        <p class="math" id="rWords"></p>
+        <p><strong>The sign is the direction.</strong> Positive goes up to the right. Negative goes down to the right.</p>
+        <p><strong>The distance from 0 is the strength.</strong> Near 1 or &minus;1, the points hug a line. Near 0, they scatter. So &minus;0.9 is stronger than 0.6.</p>
+        <p class="muted">The cutoffs between weak, moderate and strong are rough. Different books draw them in different places.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Do it in Desmos</h2>
+    <div class="two">
+      <ol class="how">
+        <li>Open the <a href="https://www.desmos.com/calculator" target="_blank" rel="noopener">Desmos calculator</a>. Click <strong>+</strong>, then <strong>table</strong>, and type in the numbers.</li>
+        <li>On a new line, type <code>y1 ~ mx1 + b</code>. Use the wavy <code>~</code>, not an equals sign.</li>
+        <li>Read <strong>m</strong>, <strong>b</strong> and <strong>r</strong> from the results. Write the equation as y = mx + b.</li>
+        <li><strong>To predict,</strong> put the new x into your equation. Keep all the decimals until the end.</li>
+        <li><strong>To find the farthest point,</strong> look at the residuals. Pick the biggest one, ignoring the sign.</li>
+      </ol>
+      <div>
+        <p id="tryText"></p>
+        <div id="tryTable"></div>
+        <div class="row" id="tryButtons"></div>
+        <div id="tryAnswer" role="status"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel"><h2>Practice</h2><div id="quiz"></div></section>
+</main>
+<script src="../lab.js?v=2"></script>
+<script src="../stepper.js?v=1"></script>
+<script>
+const tidy = (n, places = 3) => num(+n.toFixed(places));
+const plus = n => n > 0 ? '+' + tidy(n) : tidy(n);
+const paren = n => n < 0 ? `(${tidy(n)})` : tidy(n);
+const table = (heads, rows, far = () => false) => `<table><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr${far(i) ? ' class="far"' : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const missTotal = (pts, m, b) => pts.reduce((s, [x, y]) => s + (y - m * x - b) ** 2, 0);
+function regress(pts) {
+  const n = pts.length, mx = pts.reduce((s, p) => s + p[0], 0) / n, my = pts.reduce((s, p) => s + p[1], 0) / n;
+  let xx = 0, xy = 0, yy = 0;
+  for (const [x, y] of pts) { xx += (x - mx) ** 2; xy += (x - mx) * (y - my); yy += (y - my) ** 2; }
+  return { m: xy / xx, b: my - xy / xx * mx, r: xy / Math.sqrt(xx * yy) };
+}
+function scatter(svg, p, xMax, yMax, id) {
+  const c = el('clipPath', { id }, svg);
+  el('rect', { x: p.px(0), y: p.py(yMax), width: p.px(xMax) - p.px(0), height: p.py(0) - p.py(yMax) }, c);
+  return {
+    line: (m, b, color, dash = '') => el('line', { x1: p.px(0), y1: p.py(b), x2: p.px(xMax), y2: p.py(m * xMax + b), stroke: `var(--${color})`, 'stroke-width': 3, 'stroke-dasharray': dash, 'clip-path': `url(#${id})` }, p.layer),
+    gap: (x, y, to, width = 2) => el('line', { x1: p.px(x), x2: p.px(x), y1: p.py(y), y2: p.py(to), stroke: 'var(--slope)', 'stroke-width': width, 'stroke-dasharray': '5 4', 'clip-path': `url(#${id})` }, p.layer),
+    dot: (x, y, size = 6) => el('circle', { cx: p.px(x), cy: p.py(y), r: size, fill: 'var(--ink)', stroke: 'var(--panel)', 'stroke-width': 2 }, p.layer),
+  };
+}
+
+// Fit a line by hand
+const fitPlane = plane($('fit'), { x: [0, 8, 1], y: [0, 20, 2] }), fit = scatter($('fit'), fitPlane, 8, 20, 'fitArea');
+let data, goal, best, showBest;
+function newData() {
+  do {
+    const m = any([-2, -1.5, -1, 1, 1.5, 2]), b = m > 0 ? pick(1, 5) : pick(15, 19);
+    data = [1, 2, 3, 4, 5, 6, 7].map(x => [x, Math.round(m * x + b + pick(-4, 4) / 2)]);
+    best = regress(data);
+  } while (data.some(p => p[1] < 1 || p[1] > 19) || missTotal(data, best.m, best.b) < 3);
+  goal = Infinity;
+  for (let m = -3; m <= 3; m += .5) for (let b = 0; b <= 20; b++) goal = Math.min(goal, missTotal(data, m, b));
+  showBest = false; $('m').value = 0; $('b').value = 10;
+  drawFit();
+}
+function drawFit() {
+  const m = +$('m').value, b = +$('b').value, total = missTotal(data, m, b), hit = total < goal + 1e-9;
+  fitPlane.layer.replaceChildren();
+  if (showBest) fit.line(best.m, best.b, 'good', '9 6');
+  data.forEach(([x, y]) => fit.gap(x, y, m * x + b));
+  fit.line(m, b, 'intercept');
+  data.forEach(([x, y]) => fit.dot(x, y));
+  $('mOut').textContent = num(m); $('bOut').textContent = num(b);
+  $('mine').textContent = `y = ${linear(m, b)}`;
+  $('miss').textContent = tidy(total, 2);
+  const above = data.filter(([x, y]) => y > m * x + b).length, below = data.filter(([x, y]) => y < m * x + b).length;
+  $('fitSay').className = 'say' + (hit ? ' good' : '');
+  $('fitSay').textContent = hit ? 'That is the closest line these buttons can make.'
+    : !above || !below ? `Every miss is on the same side. Move the line ${above ? 'up' : 'down'}.`
+    : total < goal * 1.6 ? 'Very close. Try one more small change.' : 'Points are on both sides. Does the line tilt the way they do?';
+  if (showBest) $('fitSay').append(node('span', ` The green line is the true best fit, y = ${linear(+best.m.toFixed(2), +best.b.toFixed(2))}, with a total miss of ${tidy(missTotal(data, best.m, best.b), 2)}.`));
+}
+$('m').addEventListener('input', drawFit); $('b').addEventListener('input', drawFit);
+$('fitButtons').append(button('Show the best line', () => { showBest = true; drawFit(); }), button('New data', newData));
+newData();
+
+// Residuals
+const resPlane = plane($('res'), { x: [0, 7, 1], y: [0, 20, 2] }), res = scatter($('res'), resPlane, 7, 20, 'resArea');
+const actuals = [6, 5, 9, 12, 13, 14], predicted = x => 2 * x + 3;
+function drawRes() {
+  const i = +$('which').value - 1, x = i + 1, y = actuals[i], p = predicted(x), e = y - p;
+  resPlane.layer.replaceChildren();
+  res.line(2, 3, 'intercept');
+  res.gap(x, y, p, 4);
+  actuals.forEach((v, j) => res.dot(j + 1, v, j === i ? 9 : 6));
+  $('whichOut').textContent = x; $('actualOut').textContent = y;
+  $('sum').innerHTML = `<span class="m">${y}</span> − <span class="b">${p}</span> = ${plus(e)}`;
+  $('resSay').innerHTML = `The line <span class="b">y = 2x + 3</span> predicts ${p}. ` + (e ? `The point is <strong>${e > 0 ? 'above' : 'below'}</strong> the line, so the residual is <strong>${e > 0 ? 'positive' : 'negative'}</strong>.` : 'The point is on the line, so the residual is 0.');
+  const all = actuals.map((v, j) => v - predicted(j + 1)), top = Math.max(...all.map(Math.abs)), far = j => top > 0 && Math.abs(all[j]) === top;
+  $('resTable').innerHTML = table(['x', 'Actual', 'Predicted', 'Residual'], actuals.map((v, j) => [j + 1, v, predicted(j + 1), plus(all[j])]), far);
+  const names = actuals.map((v, j) => far(j) ? `(${j + 1}, ${v})` : '').filter(Boolean);
+  $('farSay').innerHTML = !top ? 'Every point is on the line.' : `<strong>Farthest from the line:</strong> ${names.join(', ')}. Ignore the sign and look for the biggest number.${top >= 6 ? ' A point this far from the rest is called an <strong>outlier</strong>.' : ''}`;
+}
+$('which').addEventListener('input', () => { $('actual').value = actuals[+$('which').value - 1]; drawRes(); });
+$('actual').addEventListener('input', () => { actuals[+$('which').value - 1] = +$('actual').value; drawRes(); });
+drawRes();
+
+// Correlation: mix a straight line with scatter that has zero correlation to x, so r is exact.
+const standard = v => { const a = v.reduce((s, q) => s + q, 0) / v.length, d = v.map(q => q - a), sd = Math.sqrt(d.reduce((s, q) => s + q * q, 0) / v.length); return d.map(q => q / sd); };
+const cloudX = standard([...Array(26).keys()]), rough = standard(cloudX.map((_, i) => Math.sin(i * 12.9898) * 43758.5453 % 1));
+const lean = cloudX.reduce((s, x, i) => s + x * rough[i], 0) / cloudX.length, scatterY = standard(rough.map((v, i) => v - lean * cloudX[i]));
+const cloudPoints = r => cloudX.map((x, i) => [x, r * x + Math.sqrt(1 - r * r) * scatterY[i]]);
+const strength = r => { const a = Math.abs(r); return a > .999 ? 'Perfect' : a >= .8 ? 'Strong' : a >= .5 ? 'Moderate' : 'Weak'; };
+$('cloud').setAttribute('viewBox', '0 0 460 360'); $('cloud').classList.add('plot');
+function drawCloud() {
+  const r = +$('r').value, svg = $('cloud'), X = x => 235 + x * 115, Y = y => 175 - y * 62;
+  svg.replaceChildren();
+  el('path', { class: 'axis', d: 'M30 10 V340 H450', fill: 'none' }, svg);
+  if (r) el('line', { x1: X(-1.75), y1: Y(-1.75 * r), x2: X(1.75), y2: Y(1.75 * r), stroke: 'var(--intercept)', 'stroke-width': 3 }, svg);
+  cloudPoints(r).forEach(([x, y]) => el('circle', { cx: X(x), cy: Y(y), r: 5.5, fill: 'var(--ink)', stroke: 'var(--panel)', 'stroke-width': 1.5 }, svg));
+  $('rOut').textContent = num(r);
+  $('rWords').textContent = r ? `${strength(r)} ${r > 0 ? 'positive' : 'negative'}` : 'No linear relationship';
+}
+$('r').addEventListener('input', drawCloud); drawCloud();
+
+// Desmos practice table
+const stories = [
+  { x: 'Hours practiced', y: 'Free throws made', ask: 'someone who practices 8 hours', m: [3, 5], b: [8, 20], n: 3 },
+  { x: 'Phone age (years)', y: 'Battery life (hours)', ask: 'a phone that is 8 years old', m: [-2, -2], b: [23, 27], n: 2 },
+  { x: 'Weeks since planting', y: 'Plant height (cm)', ask: 'week 8', m: [4, 7], b: [2, 6], n: 3 },
+];
+let job;
+const misses = (pts, f) => pts.map(([x, y]) => y - f.m * x - f.b);
+function newTable() {
+  for (;;) {
+    const s = any(stories), m = pick(...s.m), b = pick(...s.b);
+    const pts = [1, 2, 3, 4, 5, 6].map(x => [x, m * x + b + pick(-s.n, s.n)]), f = regress(pts);
+    const size = misses(pts, f).map(Math.abs).sort((p, q) => q - p);
+    if (size[0] - size[1] < .2 || pts.some(p => p[1] < 1) || f.m * 8 + f.b < 1) continue;
+    job = { s, pts, f }; break;
+  }
+  const { s, pts } = job;
+  $('tryText').innerHTML = `<strong>Try this one.</strong> Find the best-fit equation and r. Predict y for ${s.ask}. Which point is farthest from the line?`;
+  $('tryTable').innerHTML = table([s.x, s.y], pts);
+  $('tryAnswer').innerHTML = '';
+}
+function showAnswer() {
+  const { pts, f } = job, e = misses(pts, f), i = e.reduce((k, v, j) => Math.abs(v) > Math.abs(e[k]) ? j : k, 0);
+  $('tryAnswer').innerHTML = `<p><strong>Equation:</strong> y = ${linear(+f.m.toFixed(4), +f.b.toFixed(4))}</p>
+    <p><strong>r = ${num(f.r.toFixed(3))}</strong>, ${strength(f.r).toLowerCase()} ${f.r > 0 ? 'positive' : 'negative'}</p>
+    <p><strong>Prediction at x = 8:</strong> about ${tidy(f.m * 8 + f.b, 2)}</p>
+    <p><strong>Farthest point:</strong> (${pts[i][0]}, ${pts[i][1]}), with a residual of about ${plus(+e[i].toFixed(2))}</p>`;
+}
+$('tryButtons').append(button('Show the answers', showAnswer, 'primary'), button('New table', newTable));
+newTable();
+
+const residualWhy = (a, p) => `Actual − predicted = ${a} − ${paren(p)} = ${plus(a - p)}.`;
+quiz($('quiz'), [
+  () => {
+    const p = pick(40, 90), e = any([-9, -7, -6, -4, -3, 3, 4, 6, 7, 9]), a = p + e;
+    return { q: `A model predicts a score of <strong>${p}</strong>. The actual score is <strong>${a}</strong>. What is the residual?`, number: e, label: 'Residual =', hint: 'Start with the actual value and subtract the predicted value. Watch the sign.', why: residualWhy(a, p) };
+  },
+  () => {
+    const m = pick(2, 6), b = pick(3, 20), x = pick(2, 9), p = m * x + b, e = any([-5, -4, -3, -2, 2, 3, 4, 5]), a = p + e;
+    return { q: `The best-fit line is <span class="eqline">y = ${linear(m, b)}</span> What is the residual for the point <strong>(${x}, ${a})</strong>?`, number: e, label: 'Residual =', hint: `First find the prediction: put ${x} in for x. Then do actual − predicted.`, why: `The line predicts ${m}(${x}) + ${b} = ${p}. ${residualWhy(a, p)}` };
+  },
+  () => {
+    const months = ['January', 'February', 'March', 'April'], sizes = shuffle([pick(1, 3), pick(4, 5), pick(6, 7), pick(9, 12)]), top = sizes.indexOf(Math.max(...sizes));
+    const rows = months.map((n, i) => { const p = 100 + 20 * i + pick(0, 9); return [n, p + sizes[i] * any([-1, 1]), p]; });
+    return { q: `Which month has the greatest <strong>absolute</strong> residual?${table(['Month', 'Actual sales', 'Predicted sales'], rows)}`, right: months[top], wrong: months.filter((_, i) => i !== top),
+      hint: 'Subtract in each row. Absolute means you ignore the sign.', why: `The residuals are ${rows.map(r => plus(r[1] - r[2])).join(', ')}. ${months[top]} is farthest from 0.` };
+  },
+  () => {
+    const up = Math.random() < .5, e = (up ? 1 : -1) * pick(2, 9);
+    return { q: `A point has a residual of <strong>${plus(e)}</strong>. Where is the point?`, right: up ? 'Above the line' : 'Below the line', wrong: ['On the line', up ? 'Below the line' : 'Above the line'],
+      hint: 'Residual = actual − predicted. Is the actual value bigger or smaller than the prediction?', why: `The actual value is ${Math.abs(e)} ${up ? 'more' : 'less'} than the line predicts, so the point is ${up ? 'above' : 'below'} the line.` };
+  },
+  () => {
+    const m = pick(11, 69) / 10, b = pick(20, 60), x = pick(5, 12), y = +(m * x + b).toFixed(1);
+    return { q: `A best-fit model for test scores is <span class="eqline">y = ${linear(m, b)}</span> where x is hours studied. What score does it predict for <strong>${x} hours</strong>?`, number: y, label: 'Score =', hint: `Put ${x} in for x. Multiply first, then add ${b}.`, why: `${m}(${x}) + ${b} = ${y}.` };
+  },
+  () => {
+    const strong = Math.random() < .5, up = Math.random() < .5, r = (up ? 1 : -1) * (strong ? pick(88, 98) : pick(12, 32)) / 100;
+    const say = (s, u) => `${s ? 'Strong' : 'Weak'} ${u ? 'positive' : 'negative'} linear relationship`;
+    return { q: `The correlation coefficient is <strong>r = ${num(r)}</strong>. Which statement fits best?`, right: say(strong, up), wrong: [say(!strong, up), say(strong, !up), say(!strong, !up)],
+      hint: 'The sign gives the direction. The distance from 0 gives the strength.', why: `${num(r)} is ${up ? 'positive' : 'negative'}, and it is close to ${strong ? (up ? '1' : '−1') : '0'}, so it is ${strong ? 'strong' : 'weak'}.` };
+  },
+  () => {
+    const right = -pick(88, 97) / 100, wrong = [pick(60, 78) / 100, -pick(30, 50) / 100, pick(5, 20) / 100];
+    return { q: 'Which r shows the <strong>strongest</strong> linear relationship?', right: num(right), wrong: wrong.map(num), hint: 'Ignore the sign. Which number is farthest from 0?', why: `${num(right)} is farthest from 0. The negative sign only means the line goes down.` };
+  },
+]);
+</script>
+</body>
+</html>
