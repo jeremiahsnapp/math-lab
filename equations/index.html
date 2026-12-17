@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solving equations | Math Lab</title>
+<link rel="stylesheet" href="../style.css?v=2">
+</head>
+<body>
+<main>
+  <p><a href="../">All topics</a></p>
+  <h1>Solving equations</h1>
+  <p>An equation is a balance. Whatever you do to one side, do to the other, and it stays true. Undo things until the letter you want is alone.</p>
+
+  <section class="panel">
+    <h2>Solve it step by step</h2>
+    <p>You choose each move, and the page does the arithmetic. To move an x term, type it with the x, like 3x.</p>
+    <div class="row" id="levels"></div>
+    <div id="solver"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Formulas with several letters</h2>
+    <p>The same moves work when everything is a letter. Treat the other letters like numbers.</p>
+    <div class="row" id="formulas"></div>
+    <p id="goal"></p>
+    <ol class="steps" id="formulaSteps"></ol>
+    <div class="choices" id="moves"></div>
+    <p class="say" id="formulaSay" role="status"></p>
+  </section>
+
+  <section class="panel">
+    <h2>Turning a rectangle into an equation</h2>
+    <div class="two">
+      <svg id="rect" viewBox="0 0 460 300" class="plot" role="img" aria-label="Rectangle with labeled sides"></svg>
+      <div>
+        <p>The length is <span id="moreText"></span> more than the width, x.</p>
+        <label class="slider"><span class="b">Width x</span><input id="w" type="range" min="1" max="12" value="4"><output id="wOut"></output></label>
+        <label class="slider"><span class="m">Extra length</span><input id="extra" type="range" min="1" max="8" value="3"><output id="extraOut"></output></label>
+        <p>Add all four sides, then combine like terms:</p>
+        <p class="math" id="perim"></p>
+        <p id="perimValue"></p>
+        <p id="perimGoal"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel"><h2>Practice</h2><div id="quiz"></div></section>
+</main>
+<script src="../lab.js?v=2"></script>
+<script>
+const nz = (lo, hi) => { let n; do n = pick(lo, hi); while (!n); return n; };
+const makers = {
+  'Two steps': () => { const a = any([-4, -3, -2, 2, 3, 4, 5, 6]), b = nz(-9, 9), x = pick(-8, 8); return { L: side(a, b), R: side(0, a * x + b), rel: '=' }; },
+  'x on both sides': () => { const c = pick(1, 5), a = c + pick(2, 5), b = nz(-9, 9), x = pick(-8, 8); return { L: side(a, b), R: side(c, (a - c) * x + b), rel: '=' }; },
+  'Parentheses': () => {
+    for (;;) {
+      const p = pick(2, 5), a = pick(2, 4), b = nz(-5, 5), q = pick(2, 4), c = pick(1, 4), d = nz(-6, 6);
+      const dx = p * a - q * c, k = q * d - p * b;
+      if (dx > 0 && k % dx === 0 && Math.abs(k / dx) < 10) return { L: side(a, b, p), R: side(c, d, q), rel: '=' };
+    }
+  },
+};
+let level = 'Two steps';
+const levelButtons = Object.keys(makers).map(name => button(name, () => { level = name; startSolver(); }));
+$('levels').append(...levelButtons);
+function startSolver() {
+  levelButtons.forEach(b => b.setAttribute('aria-pressed', b.textContent === level));
+  $('solver').replaceChildren(); solver($('solver'), () => makers[level]());
+}
+startSolver();
+
+// Literal equations: [correct move, resulting equation, [wrong move, why not]...]
+const formulas = [
+  { name: 'P = 2l + 2w', solve: 'w', steps: [
+    ['Subtract 2l from both sides', 'P − 2l = 2w', ['Divide both sides by 2l', '2l is added, so division does not undo it.'], ['Subtract 2w from both sides', 'That moves w away. Keep the w term and clear everything else from its side.']],
+    ['Divide both sides by 2', `${frac('P − 2l', 2)} = w`, ['Subtract 2 from both sides', '2w means 2 times w. Undo multiplying by dividing.'], ['Multiply both sides by 2', 'That gives 4w. You want just w.']] ],
+    end: `You can also split the fraction: ${frac('P', 2)} − l = w. Both forms are right.` },
+  { name: 'y = mx + b', solve: 'x', steps: [
+    ['Subtract b from both sides', 'y − b = mx', ['Subtract m from both sides', 'm is multiplied by x, so subtracting does not undo it.'], ['Divide both sides by b', 'b is added, so undo it by subtracting.']],
+    ['Divide both sides by m', `${frac('y − b', 'm')} = x`, ['Subtract m from both sides', 'mx means m times x. Undo multiplying by dividing.'], ['Divide both sides by x', 'That removes the letter you are solving for.']] ],
+    end: 'The whole left side is divided by m, not just y.' },
+  { name: `A = ${frac('bh', 2)}`, solve: 'h', steps: [
+    ['Multiply both sides by 2', '2A = bh', ['Divide both sides by 2', 'It is already divided by 2. Undo that by multiplying.'], ['Subtract 2 from both sides', 'The 2 is dividing, so subtracting does not undo it.']],
+    ['Divide both sides by b', `${frac('2A', 'b')} = h`, ['Subtract b from both sides', 'bh means b times h. Undo multiplying by dividing.'], ['Divide both sides by h', 'That removes the letter you are solving for.']] ],
+    end: 'This gives the height of a triangle from its area and base.' },
+  { name: '2x + 3y = 12', solve: 'y', steps: [
+    ['Subtract 2x from both sides', '3y = −2x + 12', ['Subtract 3y from both sides', 'That moves y away. Keep the y term and clear the rest.'], ['Divide both sides by 2', 'y still has 2x added to it. Deal with that first.']],
+    ['Divide both sides by 3', `y = −${frac(2, 3)}x + 4`, ['Subtract 3 from both sides', '3y means 3 times y. Undo multiplying by dividing.'], ['Divide only the 12 by 3', 'Every term on that side has to be divided, including the x term.']] ],
+    end: 'Now it is in slope-intercept form, so you can read off the slope and the y-intercept.' },
+];
+const formulaButtons = formulas.map(f => button(f.name, () => startFormula(f)));
+$('formulas').append(...formulaButtons);
+function startFormula(f) {
+  formulaButtons.forEach((b, i) => b.setAttribute('aria-pressed', formulas[i] === f));
+  $('goal').innerHTML = `Solve for <strong>${f.solve}</strong>.`;
+  $('formulaSteps').replaceChildren(node('li', `<span class="math">${f.name}</span>`));
+  const say = (t, good) => { $('formulaSay').className = 'say' + (good ? ' good' : ''); $('formulaSay').innerHTML = t; };
+  say('');
+  const ask = i => {
+    $('moves').replaceChildren();
+    if (i === f.steps.length) return say(`Solved for ${f.solve}. ${f.end}`, true);
+    const [right, result, ...wrong] = f.steps[i];
+    $('moves').append(...shuffle([
+      button(right, () => { $('formulaSteps').append(node('li', `<span class="math">${result}</span><span class="did">${right.replace(/^./, c => c.toLowerCase())}</span>`)); say(''); ask(i + 1); }),
+      ...wrong.map(([text, why]) => button(text, e => { e.currentTarget.disabled = true; say(`Not that one. ${why}`); })),
+    ]));
+  };
+  ask(0);
+}
+startFormula(formulas[0]);
+
+// Perimeter
+function drawRect() {
+  const x = +$('w').value, k = +$('extra').value, svg = $('rect'), u = 17, W = (x + k) * u, H = x * u, left = 235 - W / 2, top = 150 - H / 2;
+  svg.replaceChildren();
+  el('rect', { x: left, y: top, width: W, height: H, fill: 'var(--bg)' }, svg);
+  const seg = (x1, y1, x2, y2, c) => el('line', { x1, y1, x2, y2, stroke: `var(--${c})`, 'stroke-width': 5 }, svg);
+  for (const y of [top, top + H]) { seg(left, y, left + H, y, 'intercept'); seg(left + H, y, left + W, y, 'slope'); }
+  seg(left, top, left, top + H, 'intercept'); seg(left + W, top, left + W, top + H, 'intercept');
+  const label = (px, py, s, anchor = 'middle') => el('text', { x: px, y: py, 'text-anchor': anchor, fill: 'var(--ink)', 'font-size': 17, 'font-weight': 700 }, svg).textContent = s;
+  label(235, top - 12, `x + ${k}`); label(235, top + H + 24, `x + ${k}`); label(left - 10, 156, 'x', 'end'); label(left + W + 10, 156, 'x', 'start');
+  $('wOut').textContent = x; $('extraOut').textContent = $('moreText').textContent = k;
+  $('perim').innerHTML = `x + (x + ${k}) + x + (x + ${k})<br>= <span class="b">4x</span> + <span class="m">${2 * k}</span>`;
+  const p = 4 * x + 2 * k;
+  $('perimValue').textContent = `When x = ${x}: 4(${x}) + ${2 * k} = ${p}`;
+  const goal = 4 * 7 + 2 * k;
+  $('perimGoal').textContent = p === goal ? `The perimeter is ${goal}. That is the same as solving 4x + ${2 * k} = ${goal}.` : `Try it: slide the width until the perimeter is ${goal}.`;
+}
+$('w').addEventListener('input', drawRect); $('extra').addEventListener('input', drawRect); drawRect();
+
+quiz($('quiz'), [
+  () => {
+    const { L, R: r } = makers['Parentheses'](), x = ((val(r.k) * val(r.b)) - val(L.k) * val(L.b)) / (val(L.k) * val(L.a) - val(r.k) * val(r.a));
+    return { q: `Solve: <span class="math">${sideText(L)} = ${sideText(r)}</span>`, number: x, label: 'x =', hint: 'Distribute on both sides first, then gather the x terms on one side.',
+      why: `Distribute: ${sideText(flat(L))} = ${sideText(flat(r))}. Gather the x terms and then the numbers to get x = ${num(x)}.` };
+  },
+  () => {
+    const a = any([-5, -4, -3, 3, 4, 5, 6]), b = nz(-9, 9), x = pick(-7, 7);
+    return { q: `Solve: <span class="math">${linear(a, b)} = ${num(a * x + b)}</span>`, number: x, label: 'x =', hint: `Undo the ${signed(b)} first.`, why: `${b < 0 ? 'Add' : 'Subtract'} ${Math.abs(b)} to get ${linear(a, 0)} = ${num(a * x)}, then divide by ${num(a)}: x = ${num(x)}.` };
+  },
+  () => {
+    const k = pick(2, 9);
+    return { q: `A rectangle's length is ${k} more than its width, x. Which expression is the <strong>perimeter</strong>?`, right: `4x + ${2 * k}`, wrong: [`2x + ${k}`, `4x + ${k}`, `x² + ${k}x`],
+      hint: 'Sketch it and label all four sides.', why: `x + (x + ${k}) + x + (x + ${k}) = 4x + ${2 * k}.` };
+  },
+  () => {
+    const k = pick(2, 6), l = pick(k + 3, 15), p = 4 * l - 2 * k;
+    return { q: `A rectangle's width is ${k} inches less than its length. The perimeter is ${p} inches. What is the <strong>length</strong>?`, number: l, label: 'Length =', hint: `Call the length l. Then the width is l − ${k}. Add all four sides.`,
+      why: `4l − ${2 * k} = ${p}, so 4l = ${p + 2 * k} and l = ${l} inches.` };
+  },
+  () => {
+    const [f, v, right, wrong, why] = any([
+      ['d = rt', 't', `t = ${frac('d', 'r')}`, ['t = d − r', 't = dr', `t = ${frac('r', 'd')}`], 'r is multiplied by t, so divide both sides by r.'],
+      ['C = 5n + F', 'n', `n = ${frac('C − F', 5)}`, [`n = ${frac('C', 5)} − F`, 'n = C − F − 5', `n = ${frac('C + F', 5)}`], 'Subtract F first, then divide the whole side by 5.'],
+      ['P = 2a + b', 'a', `a = ${frac('P − b', 2)}`, [`a = ${frac('P', 2)} − b`, 'a = P − b − 2', `a = ${frac('P + b', 2)}`], 'Subtract b first, then divide the whole side by 2.'],
+    ]);
+    return { q: `Solve <strong>${f}</strong> for ${v}.`, right, wrong, hint: `What is being done to ${v}? Undo it in reverse order.`, why };
+  },
+]);
+</script>
+</body>
+</html>

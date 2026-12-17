@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Functions | Math Lab</title>
+<link rel="stylesheet" href="../style.css?v=2">
+</head>
+<body>
+<main>
+  <p><a href="../">All topics</a></p>
+  <h1>Functions</h1>
+  <p>A function is a rule where <strong>every input has exactly one output</strong>. Put in the same number twice and you must get the same answer twice.</p>
+
+  <section class="panel">
+    <h2>Is it a function?</h2>
+    <div class="two">
+      <svg id="dots" role="img" aria-label="Grid for plotting points. The buttons beside it load examples."></svg>
+      <div>
+        <p>Tap the grid to add or remove points. Try to break the rule.</p>
+        <p class="math" id="pairs"></p>
+        <p class="say" id="verdict" role="status"></p>
+        <div class="row" id="examples"></div>
+        <p class="muted">Two inputs can share an output. One input can't have two outputs.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>What does f(x) mean?</h2>
+    <div class="row" id="stories"></div>
+    <p id="story"></p>
+    <label class="slider"><span class="b">Input</span><input id="in" type="range" min="0" max="12" value="3"><output id="inOut"></output></label>
+    <p class="math" id="calc"></p>
+    <p id="meaning"></p>
+    <p class="muted">The number in parentheses goes in. The number after the equals sign comes out. f(3) does not mean f times 3.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Domain and range</h2>
+    <div class="two">
+      <svg id="trip" role="img" aria-label="Graph of distance against time"></svg>
+      <div>
+        <p>A runner leaves home and keeps going until they stop.</p>
+        <label class="slider"><span class="b">Minutes</span><input id="time" type="range" min="10" max="60" step="5" value="30"><output id="timeOut"></output></label>
+        <label class="slider"><span class="m">Miles</span><input id="dist" type="range" min="1" max="10" value="4"><output id="distOut"></output></label>
+        <p><strong class="b">Domain</strong>: every x-value (time) that happens</p>
+        <p class="math b" id="domain"></p>
+        <p><strong class="m">Range</strong>: every y-value (distance) that happens</p>
+        <p class="math m" id="range"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel"><h2>Practice</h2><div id="quiz"></div></section>
+</main>
+<script src="../lab.js?v=2"></script>
+<script>
+// Points and the vertical line test
+const grid = plane($('dots'), { x: [-5, 5, 1], y: [-5, 5, 1], height: 460 });
+let points = [[-3, 1], [-1, 2], [2, 2], [4, -3]];
+grid.onTap((x, y) => {
+  const i = points.findIndex(p => p[0] === x && p[1] === y);
+  if (i >= 0) points.splice(i, 1); else points.push([x, y]);
+  drawPoints();
+});
+function drawPoints() {
+  grid.layer.replaceChildren();
+  points.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const xs = points.map(p => p[0]), bad = [...new Set(xs.filter((x, i) => xs.indexOf(x) !== i))];
+  for (const x of bad) el('line', { x1: grid.px(x), x2: grid.px(x), y1: grid.py(-5), y2: grid.py(5), stroke: 'var(--slope)', 'stroke-width': 3, 'stroke-dasharray': '7 5' }, grid.layer);
+  for (const [x, y] of points) el('circle', { cx: grid.px(x), cy: grid.py(y), r: 8, fill: bad.includes(x) ? 'var(--slope)' : 'var(--intercept)' }, grid.layer);
+  $('pairs').textContent = points.length ? '{' + points.map(([x, y]) => `(${num(x)}, ${num(y)})`).join(', ') + '}' : 'No points yet';
+  const v = $('verdict');
+  v.className = 'say' + (bad.length || !points.length ? '' : ' good');
+  if (!points.length) v.textContent = '';
+  else if (bad.length) {
+    const outs = points.filter(p => p[0] === bad[0]).map(p => num(p[1]));
+    v.textContent = `Not a function. Input ${num(bad[0])} has outputs ${outs.join(' and ')}. A vertical line hits both points.`;
+  } else v.textContent = 'Function. Each input has exactly one output.';
+}
+for (const [name, set] of [['Shared output', [[-3, 1], [-1, 2], [2, 2], [4, -3]]], ['Repeated input', [[-2, 1], [1, 3], [1, -2], [3, 4]]], ['Clear', []]])
+  $('examples').append(button(name, () => { points = set.map(p => [...p]); drawPoints(); }));
+drawPoints();
+
+// Function notation in context
+const stories = [
+  { name: 'Tickets', f: 'T', v: 'n', m: 12, b: 6, about: 'T(n) is the total cost in dollars of buying n concert tickets, including a $6 order fee.', say: (x, y) => `Buying ${x} ticket${x === 1 ? '' : 's'} costs $${y} in total.` },
+  { name: 'Dog walker', f: 'E', v: 'd', m: 15, b: 40, about: 'E(d) is the money in dollars a dog walker earns in a week after walking d dogs.', say: (x, y) => `After walking ${x} dog${x === 1 ? '' : 's'}, the walker has earned $${y}.` },
+  { name: 'Candle', f: 'h', v: 't', m: -2, b: 24, about: 'h(t) is the height in centimeters of a candle after burning for t hours.', say: (x, y) => `After ${x} hour${x === 1 ? '' : 's'}, the candle is ${y} cm tall.` },
+];
+let story = stories[0];
+const storyButtons = stories.map(s => button(s.name, () => { story = s; drawStory(); }));
+$('stories').append(...storyButtons);
+function drawStory() {
+  const x = +$('in').value, { f, v, m, b } = story, y = m * x + b;
+  storyButtons.forEach((s, i) => s.setAttribute('aria-pressed', stories[i] === story));
+  $('story').textContent = story.about;
+  $('inOut').textContent = x;
+  $('calc').innerHTML = `${f}(${v}) = ${linear(m, b, v)}<br>${f}(<span class="b">${x}</span>) = ${num(m)}(<span class="b">${x}</span>) + ${b} = <span class="m">${y}</span>`;
+  $('meaning').innerHTML = `<strong>In words:</strong> ${story.say(x, y)}`;
+}
+$('in').addEventListener('input', drawStory);
+drawStory();
+
+// Domain and range
+const trip = plane($('trip'), { x: [0, 60, 10], y: [0, 10, 2], height: 400 });
+function drawTrip() {
+  const t = +$('time').value, d = +$('dist').value, { px, py, layer } = trip;
+  layer.replaceChildren();
+  const seg = (x1, y1, x2, y2, stroke, w, dash = '') => el('line', { x1: px(x1), y1: py(y1), x2: px(x2), y2: py(y2), stroke, 'stroke-width': w, 'stroke-dasharray': dash }, layer);
+  seg(t, 0, t, d, 'var(--intercept)', 1.5, '5 4'); seg(0, d, t, d, 'var(--slope)', 1.5, '5 4');
+  seg(0, 0, t, 0, 'var(--intercept)', 8); seg(0, 0, 0, d, 'var(--slope)', 8);
+  seg(0, 0, t, d, 'var(--ink)', 3);
+  el('circle', { cx: px(t), cy: py(d), r: 6, fill: 'var(--ink)' }, layer);
+  $('timeOut').textContent = t; $('distOut').textContent = d;
+  $('domain').textContent = `0 ≤ x ≤ ${t}`; $('range').textContent = `0 ≤ y ≤ ${d}`;
+}
+$('time').addEventListener('input', drawTrip); $('dist').addEventListener('input', drawTrip);
+drawTrip();
+
+const contexts = [
+  { f: 'C', v: 'n', def: 'C(n) is the total cost in dollars of n movie tickets', rate: [9, 14], say: (a, b) => `${a} movie tickets cost $${b} in total.`, each: b => `Each movie ticket costs $${b}.` },
+  { f: 'D', v: 't', def: 'D(t) is the distance in miles a car has driven after t hours', rate: [45, 65], say: (a, b) => `After ${a} hours, the car has driven ${b} miles.`, each: b => `The car drives ${b} miles every hour.` },
+  { f: 'W', v: 'm', def: 'W(m) is the gallons of water in a tank after m minutes', rate: [13, 20], say: (a, b) => `After ${a} minutes, the tank holds ${b} gallons.`, each: b => `The tank gains ${b} gallons every minute.` },
+];
+quiz($('quiz'), [
+  () => {
+    const isF = Math.random() < .5, xs = shuffle([-3, -2, -1, 0, 1, 2, 3, 4]).slice(0, 4), ys = shuffle([1, 2, 3, 5, 6, 7, 8, 9]).slice(0, 4);
+    if (isF) ys[3] = ys[0]; else xs[3] = xs[0];
+    const set = `{${xs.map((x, i) => `(${num(x)}, ${ys[i]})`).join(', ')}}`;
+    const yes = 'Yes, because each input has exactly one output.', no = 'No, because one input has two different outputs.';
+    return { q: `Is this a function?<br><span class="math">${set}</span>`, right: isF ? yes : no,
+      wrong: [isF ? no : yes, 'Yes, because every output is different.', 'No, because two inputs share the same output.'],
+      hint: 'Look only at the first numbers. Does any input show up twice?',
+      why: isF ? `The inputs are all different. The output ${ys[0]} repeats, and that is allowed.` : `The input ${num(xs[0])} goes to both ${ys[0]} and ${ys[3]}.` };
+  },
+  () => {
+    const c = any(contexts), a = pick(3, 8), b = a * pick(...c.rate);
+    return { q: `${c.def}. What does <strong>${c.f}(${a}) = ${b}</strong> mean?`, right: c.say(a, b), wrong: [c.say(b, a), c.each(b), c.say(a, a * b)],
+      hint: `The number in parentheses is ${c.v}, the input. What does ${c.v} stand for?`, why: `${a} is the input and ${b} is the output.` };
+  },
+  () => {
+    const m = pick(3, 15), b = pick(2, 12) * 10, x = pick(4, 12);
+    return { q: `A worker's weekly pay in dollars is <strong>f(x) = ${m}x + ${b}</strong>, where x is the number of jobs finished. How much do they earn after ${x} jobs?`, number: m * x + b, label: '$',
+      hint: `Replace x with ${x}. Multiply first, then add.`, why: `f(${x}) = ${m}(${x}) + ${b} = ${m * x} + ${b} = ${m * x + b}, so $${m * x + b}.` };
+  },
+  () => {
+    const t = pick(4, 11) * 5, d = pick(2, 12), dom = Math.random() < .5, s = (v, n) => `0 ≤ ${v} ≤ ${n}`;
+    return { q: `A swimmer starts at 0 laps and swims ${d} laps in ${t} minutes. Time is x and laps is y. What is the <strong>${dom ? 'domain' : 'range'}</strong>?`,
+      right: dom ? s('x', t) : s('y', d), wrong: [dom ? s('y', d) : s('x', t), s('x', d), s('y', t)],
+      hint: dom ? 'Domain is the x-values. What is x measuring?' : 'Range is the y-values. What is y measuring?',
+      why: dom ? `Domain is the x-values, and time runs from 0 to ${t} minutes.` : `Range is the y-values, and laps run from 0 to ${d}.` };
+  },
+]);
+</script>
+</body>
+</html>
