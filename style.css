@@ -65,3 +65,7 @@ button:disabled { opacity: .5; cursor: default; }
 .neg { font-size: 1.15em; font-weight: 800; margin-right: .22em; }
 .eqline { display: block; font: 600 1.6rem/1.35 Georgia, serif; margin: 10px 0; }
 #slopes button { font-size: 1.35rem; min-width: 72px; padding: 8px 18px; }
+.stepper { display: grid; grid-template-columns: 7em 48px 3.4em 48px; gap: 8px; align-items: center; margin: 8px 0; }
+.stepper output { text-align: center; font-weight: 700; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.stepper button { height: 44px; padding: 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.stepper button[aria-disabled=true] { opacity: .35; cursor: default; }

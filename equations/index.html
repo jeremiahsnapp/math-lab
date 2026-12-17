@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Solving equations | Math Lab</title>
-<link rel="stylesheet" href="../style.css?v=3">
+<link rel="stylesheet" href="../style.css?v=4">
 </head>
 <body>
 <main>
@@ -48,6 +48,7 @@
   <section class="panel"><h2>Practice</h2><div id="quiz"></div></section>
 </main>
 <script src="../lab.js?v=2"></script>
+<script src="../stepper.js?v=1"></script>
 <script>
 const nz = (lo, hi) => { let n; do n = pick(lo, hi); while (!n); return n; };
 const makers = {
@@ -125,7 +126,7 @@ function drawRect() {
   const p = 4 * x + 2 * k;
   $('perimValue').textContent = `When x = ${x}: 4(${x}) + ${2 * k} = ${p}`;
   const goal = 4 * 7 + 2 * k;
-  $('perimGoal').textContent = p === goal ? `The perimeter is ${goal}. That is the same as solving 4x + ${2 * k} = ${goal}.` : `Try it: slide the width until the perimeter is ${goal}.`;
+  $('perimGoal').textContent = p === goal ? `The perimeter is ${goal}. That is the same as solving 4x + ${2 * k} = ${goal}.` : `Try it: change the width until the perimeter is ${goal}.`;
 }
 $('w').addEventListener('input', drawRect); $('extra').addEventListener('input', drawRect); drawRect();
 

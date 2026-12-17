@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Parallel and perpendicular lines | Math Lab</title>
-<link rel="stylesheet" href="../style.css?v=3">
+<link rel="stylesheet" href="../style.css?v=4">
 </head>
 <body>
 <main>
@@ -37,7 +37,7 @@
         <div class="row" id="slopes"></div>
         <p class="say" id="slopeSay" role="status"></p>
         <div id="stepTwo" hidden>
-          <p><strong>2. Slide b until your line hits the point.</strong></p>
+          <p><strong>2. Change b until your line hits the point.</strong></p>
           <label class="slider"><span class="m">b</span><input id="b" type="range" min="-8" max="8" value="0"><output id="bOut"></output></label>
           <p class="math m" id="mine"></p>
           <p class="say" id="bSay" role="status"></p>
@@ -54,6 +54,7 @@
   <section class="panel"><h2>Practice</h2><p class="muted">Type fractions with a slash, like -2/3.</p><div id="quiz"></div></section>
 </main>
 <script src="../lab.js?v=2"></script>
+<script src="../stepper.js?v=1"></script>
 <script>
 // Stacked fraction with the sign out front
 const fr = r => r.d === 1 ? num(r.n) : `${r.n < 0 ? '<span class="neg">\u2212</span>' : ''}${frac(Math.abs(r.n), r.d)}`;

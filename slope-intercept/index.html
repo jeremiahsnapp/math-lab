@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Slope-intercept form | Math Lab</title>
-<link rel="stylesheet" href="../style.css?v=3">
+<link rel="stylesheet" href="../style.css?v=4">
 <style>
   .m { color: var(--slope); } .b { color: var(--intercept); }
   .lab { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; margin: 20px 0; align-items: start; }
@@ -44,7 +44,7 @@
 
   <div class="lab">
     <div class="panel graph">
-      <svg id="graph" viewBox="0 0 520 520" role="img" aria-label="Graph of the line. Use the sliders to change it from the keyboard."></svg>
+      <svg id="graph" viewBox="0 0 520 520" role="img" aria-label="Graph of the line. Use the buttons to change it from the keyboard."></svg>
     </div>
     <div class="panel">
       <div id="explore">
@@ -59,7 +59,7 @@
         <h2>Build this line</h2>
         <div class="eq" id="target"></div>
       </div>
-      <p class="muted">Drag the two dots on the graph, or use the sliders.</p>
+      <p class="muted">Drag the two dots on the graph, or use the up and down buttons.</p>
       <label class="control"><span class="m">Rise</span><input class="slope-in" id="rise" type="range" min="-5" max="5"><output id="riseOut"></output></label>
       <label class="control"><span class="m">Run</span><input class="slope-in" id="run" type="range" min="1" max="5"><output id="runOut"></output></label>
       <label class="control"><span class="b">Intercept</span><input class="int-in" id="int" type="range" min="-5" max="5"><output id="intOut"></output></label>
@@ -87,6 +87,7 @@
     </ol>
   </section>
 </main>
+<script src="../stepper.js?v=1"></script>
 <script>
 const $ = id => document.getElementById(id);
 const svg = $('graph');
