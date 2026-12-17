@@ -1,0 +1,6 @@
+[tools]
+gh = "2.108.0"
+
+[tasks.serve]
+description = "Preview the site at http://localhost:8123"
+run = "python3 -m http.server 8123 --bind 127.0.0.1"

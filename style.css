@@ -1,0 +1,33 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7f8; --panel: #fff; --ink: #1b262c; --muted: #56666f; --edge: #d3dce0;
+  --grid: #e3e9ec; --axis: #6d7d86; --line: #1b262c;
+  --slope: #b84a00; --intercept: #0b63b0; --good: #18713c;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12191d; --panel: #1b252a; --ink: #e9eff1; --muted: #a3b2b9; --edge: #35444b;
+    --grid: #2a373d; --axis: #8a9ba4; --line: #e9eff1;
+    --slope: #ff9a52; --intercept: #6bb6ff; --good: #6dd196;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 system-ui, sans-serif; }
+main { max-width: 1060px; margin: 0 auto; padding: 24px 20px 56px; }
+h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 8px; }
+h2 { font-size: 1.2rem; margin: 0 0 8px; }
+p { margin: 0 0 12px; max-width: 65ch; }
+a { color: var(--intercept); }
+.muted { color: var(--muted); }
+.panel { background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 18px; }
+.topic { display: block; max-width: 480px; margin-top: 20px; color: inherit; text-decoration: none; }
+.topic:hover { border-color: var(--intercept); }
+.topic p { margin: 0; }
+button {
+  font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--edge); background: var(--panel); color: var(--ink);
+}
+button:hover { border-color: var(--ink); }
+button.primary { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+:focus-visible { outline: 3px solid var(--intercept); outline-offset: 2px; }
+[hidden] { display: none !important; }

@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slope-intercept form | Math Lab</title>
+<link rel="stylesheet" href="../style.css">
+<style>
+  .m { color: var(--slope); } .b { color: var(--intercept); }
+  .lab { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; margin: 20px 0; align-items: start; }
+  @media (max-width: 760px) { .lab { grid-template-columns: minmax(0, 1fr); } }
+  .graph { padding: 8px; }
+  svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+  .grid { stroke: var(--grid); } .axis { stroke: var(--axis); stroke-width: 2; }
+  .tick { fill: var(--muted); font-size: 12px; }
+  .line { stroke: var(--line); stroke-width: 3; }
+  .tri { stroke: var(--slope); stroke-width: 3; stroke-dasharray: 6 4; }
+  .tri-label { fill: var(--slope); font-size: 15px; font-weight: 700; stroke: var(--panel); stroke-width: 5px; paint-order: stroke; }
+  .handle { cursor: grab; touch-action: none; }
+  .handle:active { cursor: grabbing; }
+  .hit { fill: transparent; }
+  .dot { stroke: var(--panel); stroke-width: 2; }
+  .eq { font: 600 2rem/1.2 Georgia, serif; min-height: 70px; display: flex; align-items: center; gap: .3em; flex-wrap: wrap; }
+  .frac { display: inline-flex; flex-direction: column; text-align: center; font-size: .72em; line-height: 1.15; vertical-align: middle; }
+  .frac span:first-child { border-bottom: 2px solid; padding: 0 .2em; }
+  .facts { margin: 0 0 16px; padding: 0; list-style: none; }
+  .control { display: grid; grid-template-columns: 6.5em 1fr 2em; gap: 10px; align-items: center; margin: 8px 0; }
+  .control output { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; height: 28px; margin: 0; }
+  .slope-in { accent-color: var(--slope); } .int-in { accent-color: var(--intercept); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  #feedback { margin: 14px 0 0; min-height: 3em; } #feedback.good { color: var(--good); font-weight: 600; }
+  .tries li { margin-bottom: 10px; max-width: 65ch; }
+  summary { cursor: pointer; font-weight: 600; } details p { margin: 4px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="../">All topics</a></p>
+  <h1>Slope-intercept form</h1>
+  <p>In y = <strong class="m">m</strong>x + <strong class="b">b</strong>,
+    <strong class="b">b</strong> is where the line crosses the y-axis, and
+    <strong class="m">m</strong> is how steep it is: how far it goes up or down for each step right.</p>
+
+  <div class="lab">
+    <div class="panel graph">
+      <svg id="graph" viewBox="0 0 520 520" role="img" aria-label="Graph of the line. Use the sliders to change it from the keyboard."></svg>
+    </div>
+    <div class="panel">
+      <div id="explore">
+        <h2>Your line</h2>
+        <div class="eq" id="equation"></div>
+        <ul class="facts">
+          <li class="m" id="slopeFact"></li>
+          <li class="b" id="intFact"></li>
+        </ul>
+      </div>
+      <div id="challenge" hidden>
+        <h2>Build this line</h2>
+        <div class="eq" id="target"></div>
+      </div>
+      <p class="muted">Drag the two dots on the graph, or use the sliders.</p>
+      <label class="control"><span class="m">Rise</span><input class="slope-in" id="rise" type="range" min="-5" max="5"><output id="riseOut"></output></label>
+      <label class="control"><span class="m">Run</span><input class="slope-in" id="run" type="range" min="1" max="5"><output id="runOut"></output></label>
+      <label class="control"><span class="b">Intercept</span><input class="int-in" id="int" type="range" min="-5" max="5"><output id="intOut"></output></label>
+      <div class="row">
+        <button class="primary" id="start">Try a challenge</button>
+        <button class="primary" id="check" hidden>Check my line</button>
+        <button id="next" hidden>New line</button>
+        <button id="exit" hidden>Back to exploring</button>
+      </div>
+      <p id="feedback" role="status"></p>
+    </div>
+  </div>
+
+  <section class="panel">
+    <h2>Predict first, then try it</h2>
+    <ol class="tries">
+      <li>Change only the intercept. What happens to the steepness?
+        <details><summary>What you should see</summary><p>Nothing. The whole line slides up or down, and every version is parallel.</p></details></li>
+      <li>Make the rise negative. Which way does the line tilt?
+        <details><summary>What you should see</summary><p>It goes downhill from left to right. Each step right takes you down.</p></details></li>
+      <li>Set the rise to 0. What is left of the equation?
+        <details><summary>What you should see</summary><p>A flat line, y = b. The x term disappears because y never changes.</p></details></li>
+      <li>Try rise 1, run 2. Then try rise 2, run 4. How do the lines compare?
+        <details><summary>What you should see</summary><p>It is the same line. 1/2 and 2/4 are equal, so they are the same slope.</p></details></li>
+    </ol>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const svg = $('graph');
+const UNIT = 25, MID = 260, MAX = 10;
+const px = x => MID + x * UNIT, py = y => MID - y * UNIT;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const num = n => String(n).replace('-', '−');
+const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+
+// The second dot sits at (run, b + rise), so these three integers define everything.
+const line = { rise: 2, run: 1, b: 1 };
+let target = null;
+
+function el(name, attrs, parent = svg) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', name);
+  for (const key in attrs) node.setAttribute(key, attrs[key]);
+  return parent.appendChild(node);
+}
+
+const clip = el('clipPath', { id: 'plot' }, el('defs', {}));
+el('rect', { x: px(-MAX), y: py(MAX), width: 2 * MAX * UNIT, height: 2 * MAX * UNIT }, clip);
+for (let i = -MAX; i <= MAX; i++) {
+  el('line', { class: i ? 'grid' : 'axis', x1: px(i), x2: px(i), y1: py(-MAX), y2: py(MAX) });
+  el('line', { class: i ? 'grid' : 'axis', y1: py(i), y2: py(i), x1: px(-MAX), x2: px(MAX) });
+}
+for (let i = -MAX; i <= MAX; i += 2) {
+  if (!i) continue;
+  el('text', { class: 'tick', x: px(i), y: py(0) + 16, 'text-anchor': 'middle' }).textContent = num(i);
+  el('text', { class: 'tick', x: px(0) - 7, y: py(i) + 4, 'text-anchor': 'end' }).textContent = num(i);
+}
+el('text', { class: 'tick', x: px(MAX) - 2, y: py(0) - 8, 'text-anchor': 'end' }).textContent = 'x';
+el('text', { class: 'tick', x: px(0) + 8, y: py(MAX) + 11 }).textContent = 'y';
+
+const graphLine = el('line', { class: 'line', 'clip-path': 'url(#plot)' });
+const runLeg = el('line', { class: 'tri' }), riseLeg = el('line', { class: 'tri' });
+const runLabel = el('text', { class: 'tri-label', 'text-anchor': 'middle' });
+const riseLabel = el('text', { class: 'tri-label' });
+
+function handle(color, move) {
+  const g = el('g', { class: 'handle' });
+  el('circle', { class: 'hit', r: 24 }, g);
+  el('circle', { class: 'dot', r: 10, fill: `var(--${color})` }, g);
+  g.addEventListener('pointerdown', e => { g.setPointerCapture(e.pointerId); e.preventDefault(); });
+  g.addEventListener('pointermove', e => {
+    if (!g.hasPointerCapture(e.pointerId)) return;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    move(Math.round((p.x - MID) / UNIT), Math.round((MID - p.y) / UNIT));
+    changed();
+  });
+  return g;
+}
+const slopeDot = handle('slope', (x, y) => {
+  line.run = clamp(x, 1, 5);
+  line.rise = clamp(y - line.b, -5, 5);
+});
+const intDot = handle('intercept', (x, y) => { line.b = clamp(y, -5, 5); });
+
+function slopeHTML(rise, run) {
+  const d = gcd(rise, run), n = rise / d, r = run / d;
+  if (r === 1) return num(n);
+  return `${n < 0 ? '−' : ''}<span class="frac"><span>${Math.abs(n)}</span><span>${r}</span></span>`;
+}
+function equationHTML({ rise, run, b }) {
+  let coefficient = slopeHTML(rise, run);
+  if (rise === run) coefficient = '';
+  if (rise === -run) coefficient = '−';
+  const xTerm = rise ? `<span><span class="m">${coefficient}</span>x</span>` : '';
+  if (!xTerm) return `<span>y =</span><span class="b">${num(b)}</span>`;
+  const bTerm = b ? `<span class="b">${b < 0 ? '−' : '+'} ${Math.abs(b)}</span>` : '';
+  return `<span>y =</span>${xTerm}${bTerm}`;
+}
+
+function draw() {
+  const { rise, run, b } = line, m = rise / run;
+  const set = (node, attrs) => { for (const k in attrs) node.setAttribute(k, attrs[k]); };
+  set(graphLine, { x1: px(-MAX), y1: py(b - m * MAX), x2: px(MAX), y2: py(b + m * MAX) });
+  set(runLeg, { x1: px(0), y1: py(b), x2: px(run), y2: py(b) });
+  set(riseLeg, { x1: px(run), y1: py(b), x2: px(run), y2: py(b + rise) });
+  set(runLabel, { x: px(run / 2), y: py(b) + (rise < 0 ? -10 : 21) });
+  runLabel.textContent = `run ${run}`;
+  set(riseLabel, { x: px(run) + 14, y: py(b + rise / 2) + 5 });
+  riseLabel.textContent = rise ? `rise ${num(rise)}` : '';
+  intDot.setAttribute('transform', `translate(${px(0)} ${py(b)})`);
+  slopeDot.setAttribute('transform', `translate(${px(run)} ${py(b + rise)})`);
+
+  for (const [id, value] of [['rise', rise], ['run', run], ['int', b]]) {
+    $(id).value = value;
+    $(id + 'Out').textContent = num(value);
+  }
+  $('equation').innerHTML = equationHTML(line);
+  const steps = `${num(rise)}/${run}`;
+  const d = gcd(rise, run);
+  const simple = run / d === 1 ? num(rise / d) : `${num(rise / d)}/${run / d}`;
+  $('slopeFact').textContent = `Slope m = rise/run = ${steps}${simple === steps ? '' : ` = ${simple}`}`;
+  $('intFact').textContent = `Crosses the y-axis at (0, ${num(b)}), so b = ${num(b)}`;
+}
+
+function say(text, good = false) {
+  $('feedback').textContent = text;
+  $('feedback').classList.toggle('good', good);
+}
+function changed() { say(''); draw(); }
+
+function setMode(challenge) {
+  $('explore').hidden = $('start').hidden = challenge;
+  $('challenge').hidden = $('check').hidden = $('next').hidden = $('exit').hidden = !challenge;
+  say('');
+}
+function newTarget() {
+  const pick = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+  const same = (a, c) => a.b === c.b && a.rise * c.run === c.rise * a.run;
+  let t;
+  do t = { rise: pick(-5, 5), run: pick(1, 4), b: pick(-5, 5) };
+  while (!t.rise || same(t, line) || (target && same(t, target)));
+  target = t;
+  $('target').innerHTML = equationHTML(target);
+  say('');
+}
+function check() {
+  const bRight = line.b === target.b;
+  const mine = line.rise * target.run, goal = target.rise * line.run;
+  if (bRight && mine === goal) return say('You built it! Try a new line.', true);
+  const hints = [];
+  hints.push(bRight ? 'Your intercept is right.'
+    : 'Check the intercept. Which number in the equation tells you where the line crosses the y-axis?');
+  if (mine === goal) hints.push('Your slope is right.');
+  else if (mine === 0) hints.push('Your line is flat, so its slope is 0. This line needs some rise.');
+  else if (Math.sign(mine) !== Math.sign(goal)) hints.push('Your line tilts the wrong way. Look at the sign of the slope.');
+  else hints.push(Math.abs(mine) > Math.abs(goal) ? 'Your line is too steep.' : 'Your line is not steep enough.');
+  say(hints.join(' '));
+}
+
+$('rise').addEventListener('input', e => { line.rise = +e.target.value; changed(); });
+$('run').addEventListener('input', e => { line.run = +e.target.value; changed(); });
+$('int').addEventListener('input', e => { line.b = +e.target.value; changed(); });
+$('start').addEventListener('click', () => { setMode(true); newTarget(); $('check').focus(); });
+$('check').addEventListener('click', check);
+$('next').addEventListener('click', newTarget);
+$('exit').addEventListener('click', () => { setMode(false); $('start').focus(); });
+draw();
+</script>
+</body>
+</html>
