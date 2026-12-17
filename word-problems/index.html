@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word problems to equations | Math Lab</title>
+<link rel="stylesheet" href="../style.css?v=3">
+<style>
+  table { border-collapse: collapse; margin: 12px 0; font-variant-numeric: tabular-nums; }
+  th, td { border: 1px solid var(--edge); padding: 6px 14px; text-align: center; }
+  tr.zero td { color: var(--intercept); font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="../">All topics</a></p>
+  <h1>Word problems to equations</h1>
+  <p>Look for two numbers. The <strong class="b">starting amount</strong> happens once, and it is b. The <strong class="m">"per" amount</strong> repeats, and it is m, the number that goes with x.</p>
+
+  <section class="panel">
+    <h2>One story, four ways to show it</h2>
+    <div class="row" id="stories"></div>
+    <p id="story"></p>
+    <div class="two">
+      <svg id="graph" role="img" aria-label="Graph of the story, with a step for each unit of x"></svg>
+      <div>
+        <label class="slider"><span class="b">Start</span><input id="start" type="range"><output id="startOut"></output></label>
+        <label class="slider"><span class="m" id="rateName"></span><input id="rate" type="range"><output id="rateOut"></output></label>
+        <label class="slider"><span id="xName"></span><input id="x" type="range" min="0" max="10" value="4"><output id="xOut"></output></label>
+        <p class="math" id="equation"></p>
+        <p id="plug"></p>
+        <p><strong class="m">Slope:</strong> <span id="slopeSay"></span></p>
+        <p><strong class="b">y-intercept:</strong> <span id="intSay"></span></p>
+        <div id="table"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Starting from a table</h2>
+    <p id="tableStory"></p>
+    <div id="given"></div>
+    <form class="row" id="rateForm">
+      <span><strong>1.</strong> <span id="rateAsk"></span> $</span><input type="text" id="rateIn" autocomplete="off" aria-label="Rate"><button class="primary">Check</button>
+    </form>
+    <p class="say" id="rateSay" role="status"></p>
+    <form class="row" id="startForm" hidden>
+      <span><strong>2.</strong> What is the cost at x = 0? $</span><input type="text" id="startIn" autocomplete="off" aria-label="Starting amount"><button class="primary">Check</button>
+    </form>
+    <p class="say" id="startSay" role="status"></p>
+    <div class="row" id="again"></div>
+  </section>
+
+  <section class="panel"><h2>Practice</h2><div id="quiz"></div></section>
+</main>
+<script src="../lab.js?v=2"></script>
+<script>
+const $$ = n => `${n < 0 ? '−' : ''}$${Number.isInteger(n) ? Math.abs(n) : Math.abs(n).toFixed(2)}`;
+const tableHTML = (hx, hy, rows) => `<table><tr><th>${hx}</th><th>${hy}</th></tr>${rows.map(([x, y]) => `<tr${x === 0 ? ' class="zero"' : ''}><td>${x}</td><td>${y}</td></tr>`).join('')}</table>`;
+const s = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+// One story, four representations
+const tales = [
+  { name: 'Climbing gym', unit: 'month', y: 'total cost', start: [0, 60, 5, 30], rate: [4, 14, 1, 10], sign: 1,
+    text: (a, r) => `A climbing gym charges a <strong class="b">one-time fee of $${a}</strong> plus <strong class="m">$${r} per month</strong>.`,
+    slope: r => `the cost goes up $${r} for each month.`, int: a => `the one-time fee is $${a}. You owe it even at 0 months.` },
+  { name: 'Savings', unit: 'week', y: 'total saved', start: [0, 60, 5, 40], rate: [4, 14, 1, 8], sign: 1,
+    text: (a, r) => `Sam <strong class="b">already has $${a}</strong> and saves <strong class="m">$${r} every week</strong>.`,
+    slope: r => `Sam's savings grow $${r} each week.`, int: a => `Sam had $${a} at week 0, before saving anything more.` },
+  { name: 'Gift card', unit: 'lunch', y: 'money left', start: [100, 200, 10, 150], rate: [5, 10, 1, 8], sign: -1,
+    text: (a, r) => `A gift card <strong class="b">starts with $${a}</strong>, and <strong class="m">each lunch uses $${r}</strong>.`,
+    slope: r => `the card loses $${r} for each lunch. Going down makes the slope negative.`, int: a => `the card held $${a} after 0 lunches.` },
+];
+const plural = t => t.unit === 'lunch' ? 'lunches' : t.unit + 's';
+const g = plane($('graph'), { x: [0, 10, 1], y: [0, 200, 20], height: 440 });
+let tale = tales[0];
+const taleButtons = tales.map(t => button(t.name, () => setTale(t)));
+$('stories').append(...taleButtons);
+function setTale(t) {
+  tale = t;
+  for (const id of ['start', 'rate']) { const [lo, hi, step, v] = t[id]; Object.assign($(id), { min: lo, max: hi, step }); $(id).value = v; }
+  taleButtons.forEach((b, i) => b.setAttribute('aria-pressed', tales[i] === t));
+  drawTale();
+}
+function drawTale() {
+  const a = +$('start').value, r = +$('rate').value, x = +$('x').value, m = r * tale.sign, at = v => a + m * v, { px, py, layer } = g;
+  layer.replaceChildren();
+  const seg = (x1, y1, x2, y2, c, w, dash = '') => el('line', { x1: px(x1), y1: py(y1), x2: px(x2), y2: py(y2), stroke: `var(--${c})`, 'stroke-width': w, 'stroke-dasharray': dash }, layer);
+  for (let i = 0; i < 10; i++) { seg(i, at(i), i + 1, at(i), 'muted', 1.5, '4 4'); seg(i + 1, at(i), i + 1, at(i + 1), 'slope', i < x ? 5 : 2); }
+  seg(0, at(0), 10, at(10), 'ink', 3);
+  el('circle', { cx: px(0), cy: py(a), r: 9, fill: 'var(--intercept)' }, layer);
+  el('circle', { cx: px(x), cy: py(at(x)), r: 7, fill: 'var(--ink)', stroke: 'var(--panel)', 'stroke-width': 2 }, layer);
+  $('story').innerHTML = tale.text(a, r);
+  $('rateName').textContent = `Per ${tale.unit}`; $('xName').textContent = plural(tale)[0].toUpperCase() + plural(tale).slice(1);
+  $('startOut').textContent = '$' + a; $('rateOut').textContent = '$' + r; $('xOut').textContent = x;
+  $('equation').innerHTML = `y = <span class="m">${num(m)}x</span>${a ? ` + <span class="b">${a}</span>` : ''}`;
+  $('plug').innerHTML = `After ${x} ${x === 1 ? tale.unit : plural(tale)}: ${num(m)}(${x}) + ${a} = <strong>$${at(x)}</strong> ${tale.y}`;
+  $('slopeSay').textContent = tale.slope(r); $('intSay').textContent = tale.int(a);
+  $('table').innerHTML = tableHTML(`x (${plural(tale)})`, `y (${tale.y})`, [0, 1, 2, 3].map(v => [v, '$' + at(v)]));
+}
+for (const id of ['start', 'rate', 'x']) $(id).addEventListener('input', drawTale);
+setTale(tales[0]);
+
+// Rate and starting value from a table
+const things = [['kayak', 'hour'], ['tent', 'day'], ['scooter', 'hour'], ['projector', 'day']];
+let t;
+function newTable() {
+  const [thing, unit] = any(things), step = pick(1, 3), first = any([step, step + 1, 2 * step]), m = pick(3, 12), b = any([4, 5, 8, 10, 12, 15, 20]);
+  t = { thing, unit, step, m, b, rows: [0, 1, 2].map(i => [first + i * step, m * (first + i * step) + b]), rateTries: 0, startTries: 0 };
+  $('tableStory').textContent = `A shop charges a starting fee plus the same amount per ${unit} to rent a ${thing}.`;
+  $('given').innerHTML = tableHTML(`${unit[0].toUpperCase() + unit.slice(1)}s (x)`, 'Total cost (y)', t.rows.map(([x, y]) => [x, '$' + y]));
+  $('rateAsk').textContent = `What is the cost per ${unit}?`;
+  $('rateIn').value = $('startIn').value = ''; $('rateIn').disabled = $('startIn').disabled = false;
+  $('rateSay').textContent = $('startSay').textContent = ''; $('startForm').hidden = true;
+}
+const answer = id => { const v = parseRational($(id).value); return v && val(v); };
+const tell = (id, html, good) => { $(id).className = 'say' + (good ? ' good' : ''); $(id).innerHTML = html; };
+$('rateForm').addEventListener('submit', e => {
+  e.preventDefault(); if ($('rateIn').disabled) return;
+  const v = answer('rateIn'), [[x1, y1], [x2, y2]] = t.rows;
+  if (v === null) return tell('rateSay', 'Type a number.');
+  if (v === t.m) {
+    tell('rateSay', `Yes: (${y2} − ${y1}) / (${x2} − ${x1}) = ${y2 - y1}/${t.step} = $${t.m} per ${t.unit}.`, true);
+    $('rateIn').disabled = true; $('startForm').hidden = false; $('startIn').focus(); return;
+  }
+  t.rateTries++;
+  tell('rateSay', v === y2 - y1 ? `$${y2 - y1} is the jump between rows, but x went up by ${t.step}. Divide to get the cost for just 1 ${t.unit}.`
+    : t.rateTries < 2 ? 'Compare two rows. How much did the cost change, and how much did x change?'
+    : `From x = ${x1} to x = ${x2}, the cost goes from $${y1} to $${y2}. Divide the change in cost, ${y2 - y1}, by the change in x, ${t.step}.`);
+});
+$('startForm').addEventListener('submit', e => {
+  e.preventDefault(); if ($('startIn').disabled) return;
+  const v = answer('startIn'), [x, y] = t.rows[0];
+  if (v === null) return tell('startSay', 'Type a number.');
+  if (v === t.b) {
+    $('startIn').disabled = true;
+    $('given').innerHTML = tableHTML(`${t.unit[0].toUpperCase() + t.unit.slice(1)}s (x)`, 'Total cost (y)', [[0, t.b], ...t.rows].map(([a, c]) => [a, '$' + c]));
+    return tell('startSay', `Yes: $${y} − ${x}($${t.m}) = $${t.b}. The equation is y = ${t.m}x + ${t.b}.`, true);
+  }
+  t.startTries++;
+  tell('startSay', v === y ? `That is the cost at x = ${x}, the first row shown. The table doesn't start at 0, so you need to work backward.`
+    : t.startTries < 2 ? `Work backward from x = ${x}. Each ${t.unit} you take away removes $${t.m}.` : `From x = ${x} back to 0 is ${s(x, t.unit)}. Take ${x} × $${t.m} = $${x * t.m} away from $${y}.`);
+});
+$('again').append(button('New table', newTable));
+newTable();
+
+// Practice
+const deals = [
+  { who: 'A music school', one: 'a registration fee', unit: 'lesson', get: (a, r) => `charges a one-time registration fee of $${a} and $${r} for each lesson` },
+  { who: 'A moving company', one: 'the truck fee', unit: 'hour', get: (a, r) => `charges $${r} per hour, plus a truck fee of $${a}` },
+  { who: 'A print shop', one: 'the setup fee', unit: 'shirt', get: (a, r) => `charges $${r} for every shirt it prints after a setup fee of $${a}` },
+  { who: 'A pool club', one: 'the joining fee', unit: 'visit', get: (a, r) => `charges a joining fee of $${a}, then $${r} for every visit` },
+];
+const deal = () => { const d = any(deals); let a, r; do { a = pick(4, 18) * 5; r = pick(6, 35); } while (a === r); return { ...d, a, r }; };
+const tableQ = () => { const step = pick(1, 3), x0 = step === 1 ? pick(1, 3) : step, m = pick(3, 15), b = pick(2, 12) * 5; return { step, x0, m, b, rows: [0, 1, 2, 3].map(i => [x0 + i * step, m * (x0 + i * step) + b]) }; };
+quiz($('quiz'), [
+  () => {
+    const { who, get, unit, a, r } = deal();
+    return { q: `${who} ${get(a, r)}. Which equation gives the total cost, y, for x ${unit}s?`, right: `y = ${r}x + ${a}`, wrong: [`y = ${a}x + ${r}`, `y = ${a + r}x`, `y = ${r}x − ${a}`],
+      hint: `Which number repeats for every ${unit}? That one goes with x.`, why: `$${r} repeats for every ${unit}, so it is the slope. $${a} is charged once, so it is b.` };
+  },
+  () => {
+    const { who, one, unit, a, r } = deal();
+    return { q: `${who} uses <strong>y = ${r}x + ${a}</strong> for the total cost in dollars of x ${unit}s. What does the <strong>slope</strong> represent?`,
+      right: `The cost goes up $${r} for each ${unit}.`, wrong: [`The cost goes up $${a} for each ${unit}.`, `The cost is $${r} before the first ${unit}.`, `The total cost is $${r}.`],
+      hint: 'The slope is the number multiplied by x. It tells you how y changes each time x goes up by 1.', why: `${r} is multiplied by x, so each extra ${unit} adds $${r}. The $${a} is ${one}.` };
+  },
+  () => {
+    const p = pick(8, 20), b = pick(4, 12) * 10;
+    return { q: `A lifeguard's weekly pay in dollars is <strong>f(x) = ${p}x + ${b}</strong>, where x is the hours worked. What does the <strong>y-intercept</strong> represent?`,
+      right: `They are paid $${b} even if they work 0 hours.`, wrong: [`They earn $${b} for each hour.`, `They are paid $${p} even if they work 0 hours.`, `They work ${b} hours each week.`],
+      hint: 'The y-intercept is what you get when x = 0.', why: `Put in x = 0: ${p}(0) + ${b} = ${b}. That flat $${b} is there before any hours are added.` };
+  },
+  () => {
+    const q = tableQ(), [[x1, y1], [x2, y2]] = q.rows;
+    return { q: `The table shows the total cost of renting a bike. What is the <strong>hourly rate</strong> (slope)?${tableHTML('Hours', 'Total cost', q.rows.map(([x, y]) => [x, '$' + y]))}`, number: q.m, label: '$',
+      hint: 'Divide the change in cost by the change in hours. Check how much the hours go up each time.', why: `(${y2} − ${y1}) / (${x2} − ${x1}) = ${y2 - y1}/${q.step} = $${q.m} per hour.` };
+  },
+  () => {
+    const q = tableQ(), [x, y] = q.rows[0], line = (m, b) => `f(n) = ${m}n + ${b}`;
+    return { q: `A student saves the same amount each week. Which function gives the total after n weeks?${tableHTML('Week (n)', 'Total saved', q.rows.map(([a, c]) => [a, '$' + c]))}`,
+      right: line(q.m, q.b), wrong: [line(q.m, y), line(q.b, q.m), ...(q.step > 1 ? [line(q.m * q.step, q.b)] : [line(q.m + 1, q.b)])].filter(w => w !== line(q.m, q.b)),
+      hint: 'Find the amount per week, then work backward to week 0.', why: `Savings grow $${q.m} per week. Back at week 0 the total was ${y} − ${x}(${q.m}) = ${q.b}.` };
+  },
+  () => {
+    const x1 = pick(1, 3), w = pick(3, 6), r = pick(2, 7), y1 = pick(3, 12), x2 = x1 + w, y2 = y1 + r * w, mid = x1 + 1, my = y1 + r + any([-1, 1]);
+    return { q: `What is the <strong>average rate of change</strong> in height from day ${x1} to day ${x2}?${tableHTML('Day', 'Height (cm)', [[x1, y1], [mid, my], [x2, y2]])}`, number: r, label: 'cm per day:',
+      hint: 'Use only the first and last rows you were asked about. It is the slope between them.', why: `(${y2} − ${y1}) / (${x2} − ${x1}) = ${y2 - y1}/${w} = ${r} cm per day.` };
+  },
+  () => {
+    const { who, get, unit, a, r } = deal(), x = pick(4, 12);
+    return { q: `${who} ${get(a, r)}. What is the total cost for <strong>${x} ${unit}s</strong>?`, number: r * x + a, label: '$', hint: `Write the equation first. ${x} is the number of ${unit}s, so it replaces x.`,
+      why: `y = ${r}(${x}) + ${a} = ${r * x} + ${a} = $${r * x + a}.` };
+  },
+  () => {
+    const r = any([0.25, 0.5, 0.75, 1.5, 2]), x = pick(3, 15) * 4, a = pick(3, 10) * 5, y = r * x + a;
+    return { q: `A van rental costs a flat fee of $${a} plus ${$$(r)} for every mile. The total bill is <strong>${$$(y)}</strong>. How many <strong>miles</strong> was the trip?`, number: x, label: 'Miles:',
+      hint: `The bill is the total, so it replaces y, not x. Solve ${y} = ${r}x + ${a}.`, why: `${y} = ${r}x + ${a}. Subtract ${a}: ${y - a} = ${r}x. Divide by ${r}: x = ${x} miles.` };
+  },
+]);
+</script>
+</body>
+</html>
